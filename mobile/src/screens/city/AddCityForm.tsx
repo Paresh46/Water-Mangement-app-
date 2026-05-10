@@ -9,10 +9,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSelector, useDispatch } from 'react-redux';
 import { addCityAsync } from '../../store/citySlice';
 import { AppDispatch, RootState } from '../../store/reduxStore';
+import { useTranslation } from 'react-i18next';
 
 export const AddCityForm = () => {
   const navigation = useNavigation<any>();
   const dispatch = useDispatch<AppDispatch>();
+  const { t } = useTranslation();
   const cities = useSelector((state: RootState) => state.cities.cities);
 
   const [name, setName] = useState('');
@@ -24,7 +26,7 @@ export const AddCityForm = () => {
     const cleanName = name.trim();
 
     if (!cleanName) {
-      Alert.alert('Error', 'City name required');
+      Alert.alert(t('common.error'), t('validation.city_name_required'));
       return;
     }
 
@@ -33,7 +35,7 @@ export const AddCityForm = () => {
     );
 
     if (isDuplicate) {
-      Alert.alert('🚫 HUB EXISTS', `"${cleanName}" is already registered in the cloud database.`);
+      Alert.alert(t('city.hub_exists'), t('city.hub_already_registered', { name: cleanName }));
       return;
     }
 
@@ -43,12 +45,12 @@ export const AddCityForm = () => {
       await dispatch(addCityAsync(cleanName)).unwrap();
       
       Alert.alert(
-        '✅ HUB INITIALIZED', 
-        `"${cleanName}" distribution node has been created and synced with all driver apps.`,
-        [{ text: 'Great', onPress: () => navigation.goBack() }]
+        t('city.hub_initialized'), 
+        t('city.hub_created_synced', { name: cleanName }),
+        [{ text: t('city.great'), onPress: () => navigation.goBack() }]
       );
     } catch (error: any) {
-      Alert.alert('Cloud Error', error || 'Failed to initialize city hub');
+      Alert.alert(t('common.error'), error || t('city.cloud_error'));
     } finally {
       setLoading(false);
     }
@@ -61,17 +63,17 @@ export const AddCityForm = () => {
           <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
             <ChevronLeft color="#FFF" size={24} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Add Master Node</Text>
+          <Text style={styles.headerTitle}>{t('city.add_master_node')}</Text>
           <View style={{ width: 40 }} />
         </View>
       </LinearGradient>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.sectionLabel}>CLOUD HUB CONFIGURATION</Text>
+        <Text style={styles.sectionLabel}>{t('city.cloud_hub_configuration')}</Text>
         
         <PremiumCard style={styles.formCard}>
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Hub Name (City)</Text>
+            <Text style={styles.label}>{t('city.hub_name_city')}</Text>
             <TextInput
               mode="outlined"
               placeholder="e.g. Surat"
@@ -86,7 +88,7 @@ export const AddCityForm = () => {
 
           <View style={styles.statusBox}>
             <CheckCircle2 size={16} color={COLORS.success} />
-            <Text style={styles.statusText}>Will be activated instantly upon creation</Text>
+            <Text style={styles.statusText}>{t('city.activated_instantly')}</Text>
           </View>
         </PremiumCard>
 
@@ -94,7 +96,7 @@ export const AddCityForm = () => {
           <View style={styles.infoRow}>
             <Info size={18} color={COLORS.secondary} />
             <Text style={styles.infoText}>
-              Once initialized, this city will immediately appear in the dropdown menu for all active drivers.
+              {t('city.immediate_dropdown_appearance')}
             </Text>
           </View>
         </PremiumCard>
@@ -107,7 +109,7 @@ export const AddCityForm = () => {
           {loading ? (
             <ActivityIndicator color="#FFF" />
           ) : (
-            <Text style={styles.saveBtnText}>INITIALIZE CLOUD NODE</Text>
+            <Text style={styles.saveBtnText}>{t('city.initialize_cloud_node')}</Text>
           )}
         </TouchableOpacity>
       </ScrollView>

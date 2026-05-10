@@ -23,10 +23,13 @@ import { List, Divider, Button, IconButton } from 'react-native-paper';
 import { supabase } from '../../config/supabase';
 import { format } from 'date-fns';
 
+import { useTranslation } from 'react-i18next';
+
 export const ReportsScreen = () => {
   const [files, setFiles] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const { t } = useTranslation();
 
   useEffect(() => {
     fetchReports();
@@ -88,8 +91,8 @@ export const ReportsScreen = () => {
     <View style={styles.container}>
       <View style={styles.header}>
         <View>
-          <Text style={styles.title}>System Reports</Text>
-          <Text style={styles.subtitle}>Cloud-generated Excel documents</Text>
+          <Text style={styles.title}>{t('reports.system_reports')}</Text>
+          <Text style={styles.subtitle}>{t('reports.cloud_generated_excel')}</Text>
         </View>
         <TouchableOpacity onPress={fetchReports} disabled={loading}>
           <RefreshCw size={20} color={COLORS.secondary} />
@@ -99,7 +102,7 @@ export const ReportsScreen = () => {
       {loading && !refreshing ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={COLORS.secondary} />
-          <Text style={styles.loadingText}>Connecting to Storage...</Text>
+          <Text style={styles.loadingText}>{t('reports.connecting_to_storage')}</Text>
         </View>
       ) : (
         <FlatList
@@ -112,15 +115,15 @@ export const ReportsScreen = () => {
           ListEmptyComponent={
             <View style={styles.emptyBox}>
               <AlertCircle size={48} color={COLORS.textExtraLight} />
-              <Text style={styles.emptyTitle}>No Reports Found</Text>
-              <Text style={styles.emptySub}>Excel files will appear here once generated.</Text>
+              <Text style={styles.emptyTitle}>{t('reports.no_reports_found')}</Text>
+              <Text style={styles.emptySub}>{t('reports.excel_files_appear_here')}</Text>
               <Button 
                 mode="contained" 
                 onPress={fetchReports}
                 style={styles.retryBtn}
                 buttonColor={COLORS.secondary}
               >
-                Retry Sync
+                {t('reports.retry_sync')}
               </Button>
             </View>
           }
@@ -166,7 +169,7 @@ const styles = StyleSheet.create({
     borderRadius: BORDER_RADIUS.lg,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.8)',
-    ...SHADOWS.small,
+    ...SHADOWS.soft,
   },
   reportHeader: {
     flexDirection: 'row',

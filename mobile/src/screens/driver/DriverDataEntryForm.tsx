@@ -43,7 +43,11 @@ import { driverService, DriverEntry } from '../../services/driverService';
 import { cityService, City } from '../../services/cityService';
 import { useAuthStore } from '../../store/authStore';
 import { useNavigation } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../config/i18n';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useGujaratiInput } from '../../hooks/useGujaratiInput';
+import { transliterateDriverEntry, cityNameToGujarati } from '../../utils/gujaratiTransliterator';
 
 /**
  * 🎨 MODERN SaaS DESIGN TOKENS
@@ -61,24 +65,85 @@ const THEME = {
   error: '#EF4444'
 };
 
+// ─── Gujarati-aware inner field ────────────────────────────────────────────────
+/**
+ * GujaratiFieldController — a PROPER React component (not a render-prop callback)
+ * so that useGujaratiInput can be called according to React rules of hooks.
+ *
+ * Placed OUTSIDE DriverDataEntryForm so React treats it as a stable component
+ * and hooks retain state across renders correctly.
+ */
+interface GujaratiFieldControllerProps {
+  value: any;
+  onChange: (v: string) => void;
+  onBlur: () => void;
+  exempt: boolean;
+  label: string;
+  keyboard: string;
+  autoCap: string;
+  icon: React.ComponentType<any>;
+  hasYupError: boolean;
+  yupErrorMsg?: string;
+}
+
+const GujaratiFieldController: React.FC<GujaratiFieldControllerProps> = ({
+  value, onChange, onBlur, exempt, label, keyboard, autoCap, icon: Icon, hasYupError, yupErrorMsg,
+}) => {
+  const { t } = useTranslation();
+  const { handleChange, errorMessage, clearError } = useGujaratiInput(onChange, exempt);
+
+  return (
+    <>
+      <TextInput
+        value={value != null ? String(value) : ''}
+        onChangeText={handleChange}
+        onBlur={() => { onBlur(); clearError(); }}
+        mode="flat"
+        placeholder={t('driver.enter_placeholder', { label: label.toLowerCase() })}
+        placeholderTextColor={THEME.placeholder}
+        keyboardType={keyboard as any}
+        autoCapitalize={autoCap as any}
+        textColor={THEME.textMain}
+        underlineColor="transparent"
+        activeUnderlineColor={THEME.primary}
+        style={[
+          styles.input,
+          (hasYupError || !!errorMessage) && { borderColor: THEME.error },
+        ]}
+        left={<TextInput.Icon icon={() => <Icon size={20} color={THEME.textSecondary} />} />}
+      />
+      {/* Gujarati restriction inline error */}
+      {!!errorMessage && (
+        <Text style={styles.errorText}>{errorMessage}</Text>
+      )}
+      {/* Yup validation error */}
+      {hasYupError && !errorMessage && (
+        <Text style={styles.errorText}>{yupErrorMsg}</Text>
+      )}
+    </>
+  );
+};
+
+
 const schema = yup.object().shape({
-  date: yup.date().required('Date is required'),
-  city: yup.string().required('City/Area is required'),
+  date: yup.date().required(() => i18n.t('validation.date_required')),
+  city: yup.string().required(() => i18n.t('validation.city_area_required')),
   otherCity: yup.string().when('city', {
     is: 'OTHER',
-    then: (schema) => schema.required('Please specify the city'),
+    then: (schema) => schema.required(() => i18n.t('validation.specify_city')),
     otherwise: (schema) => schema.nullable()
   }),
-  card_no: yup.string().required('Card Number is required'),
-  customer_name: yup.string().required('Customer Name is required'),
-  vehicle_no: yup.string().required('Vehicle Number is required'),
-  water: yup.number().typeError('Must be a number').required('Water consumption is required'),
-  cash_recharge: yup.number().typeError('Must be a number').required('Cash recharge is required'),
+  card_no: yup.string().required(() => i18n.t('validation.card_number_required')),
+  customer_name: yup.string().required(() => i18n.t('validation.customer_name_required')),
+  vehicle_no: yup.string().required(() => i18n.t('validation.vehicle_number_required')),
+  water: yup.number().typeError(() => i18n.t('validation.must_be_number')).required(() => i18n.t('validation.water_required')),
+  cash_recharge: yup.number().typeError(() => i18n.t('validation.must_be_number')).required(() => i18n.t('validation.cash_required')),
 });
 
 const DriverDataEntryForm = () => {
   const { user } = useAuthStore();
   const navigation = useNavigation();
+  const { t, i18n } = useTranslation();
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -144,7 +209,7 @@ const DriverDataEntryForm = () => {
       // 🛠️ RESOLVE FINAL CITY NAME
       const finalCity = data.city === 'OTHER' ? data.otherCity : data.city;
 
-      const entry = {
+      const rawEntry = {
         ...data,
         city: finalCity,
         date: data.date.toISOString(),
@@ -154,14 +219,18 @@ const DriverDataEntryForm = () => {
       };
 
       // Remove otherCity from payload
-      delete (entry as any).otherCity;
+      delete (rawEntry as any).otherCity;
+
+      // 🔄 AUTO-TRANSLITERATE: convert Gujarati text fields to English
+      // so admin always sees clean English data. Numeric/ID fields untouched.
+      const entry = transliterateDriverEntry(rawEntry);
 
       await driverService.submitEntry(entry, user?.driver_id || 'demo_driver_001');
       setSuccess(true);
       reset();
       setTimeout(() => setSuccess(false), 3000);
     } catch (err: any) {
-      Alert.alert('DATABASE ERROR', err.message);
+      Alert.alert(t('common.error'), err.message);
     } finally {
       setLoading(false);
     }
@@ -171,34 +240,34 @@ const DriverDataEntryForm = () => {
     c.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const FormInput = ({ label, name, icon: Icon, keyboard = 'default', autoCap = 'none' }: any) => (
+  /**
+   * FormInput — wrapper that connects react-hook-form Controller to
+   * GujaratiFieldController (proper React component with correct hook usage).
+   *
+   * exempt=true  → restriction bypassed (card_no, vehicle_no).
+   * exempt=false → English alpha strictly blocked when lang='gu'.
+   */
+  const FormInput = ({ label, name, icon: Icon, keyboard = 'default', autoCap = 'none', exempt = false }: any) => (
     <View style={styles.fieldContainer}>
       <Text style={styles.label}>{label.toUpperCase()}</Text>
       <Controller
         control={control}
         name={name}
         render={({ field: { onChange, onBlur, value } }) => (
-          <TextInput
-            value={value?.toString()}
-            onChangeText={onChange}
+          <GujaratiFieldController
+            value={value}
+            onChange={onChange}
             onBlur={onBlur}
-            mode="flat"
-            placeholder={`Enter ${label.toLowerCase()}...`}
-            placeholderTextColor={THEME.placeholder}
-            keyboardType={keyboard as any}
-            autoCapitalize={autoCap as any}
-            textColor={THEME.textMain}
-            underlineColor="transparent"
-            activeUnderlineColor={THEME.primary}
-            style={[
-              styles.input,
-              errors[name] && { borderColor: THEME.error }
-            ]}
-            left={<TextInput.Icon icon={() => <Icon size={20} color={THEME.textSecondary} />} />}
+            exempt={exempt}
+            label={label}
+            keyboard={keyboard}
+            autoCap={autoCap}
+            icon={Icon}
+            hasYupError={!!errors[name]}
+            yupErrorMsg={(errors as any)[name]?.message}
           />
         )}
       />
-      {errors[name] && <Text style={styles.errorText}>{(errors as any)[name].message}</Text>}
     </View>
   );
 
@@ -215,15 +284,15 @@ const DriverDataEntryForm = () => {
               <ChevronLeft size={24} color={THEME.textMain} />
             </TouchableOpacity>
             <View>
-              <Text style={styles.title}>New Log Entry</Text>
-              <Text style={styles.subtitle}>Instant Cloud Synchronization</Text>
+              <Text style={styles.title}>{t('driver.new_log_entry')}</Text>
+              <Text style={styles.subtitle}>{t('driver.instant_cloud_sync')}</Text>
             </View>
           </View>
 
           <View style={styles.card}>
             {/* 🗓️ DATE SELECTOR */}
             <View style={styles.fieldContainer}>
-              <Text style={styles.label}>TRANSACTION DATE</Text>
+              <Text style={styles.label}>{t('driver.transaction_date')}</Text>
               <Controller
                 control={control}
                 name="date"
@@ -252,7 +321,7 @@ const DriverDataEntryForm = () => {
 
             {/* 🏙️ CITY SELECTOR (WORLD CLASS) */}
             <View style={styles.fieldContainer}>
-              <Text style={styles.label}>DISTRIBUTION HUB (CITY)</Text>
+              <Text style={styles.label}>{t('driver.distribution_hub')}</Text>
               <Controller
                 control={control}
                 name="city"
@@ -264,7 +333,12 @@ const DriverDataEntryForm = () => {
                     <View style={styles.pickerContent}>
                       <MapPin size={20} color={THEME.textSecondary} />
                       <Text style={[styles.dateText, !value && { color: THEME.placeholder }]}>
-                        {value === 'OTHER' ? 'Other City' : value || 'Select a hub city...'}
+                        {value === 'OTHER'
+                          ? t('driver.other_city')
+                          : value
+                            ? (i18n.language === 'gu' ? cityNameToGujarati(value) : value)
+                            : t('driver.select_hub_city')
+                        }
                       </Text>
                     </View>
                     <ChevronDown size={20} color={THEME.textSecondary} />
@@ -274,19 +348,20 @@ const DriverDataEntryForm = () => {
               {errors.city && <Text style={styles.errorText}>{errors.city.message}</Text>}
             </View>
 
-            {/* ✏️ OTHER CITY INPUT (CONDITIONAL) */}
+            {/* ✏️ OTHER CITY INPUT (CONDITIONAL) — Gujarati restriction active */}
             {selectedCity === 'OTHER' && (
-              <FormInput label="Enter City Name" name="otherCity" icon={MapPin} autoCap="words" />
+              <FormInput label={t('driver.enter_city_name')} name="otherCity" icon={MapPin} autoCap="words" />
             )}
 
-            <FormInput label="Card Number" name="card_no" icon={CreditCard} />
-            <FormInput label="Customer Name" name="customer_name" icon={User} />
-            <FormInput label="Vehicle Number" name="vehicle_no" icon={Truck} autoCap="characters" />
+            {/* card_no & vehicle_no are alphanumeric identifiers → exempt from Gujarati restriction */}
+            <FormInput label={t('driver.card_number')}    name="card_no"       icon={CreditCard} exempt={true} />
+            <FormInput label={t('driver.customer_name')}  name="customer_name" icon={User} />
+            <FormInput label={t('driver.vehicle_number')} name="vehicle_no"    icon={Truck} autoCap="characters" exempt={true} />
             
             <View style={styles.row}>
-              <View style={{ flex: 1 }}><FormInput label="Water (L)" name="water" icon={Droplets} keyboard="numeric" /></View>
+              <View style={{ flex: 1 }}><FormInput label={t('driver.water_l')} name="water" icon={Droplets} keyboard="numeric" /></View>
               <View style={{ width: 16 }} />
-              <View style={{ flex: 1 }}><FormInput label="Cash (₹)" name="cash_recharge" icon={Banknote} keyboard="numeric" /></View>
+              <View style={{ flex: 1 }}><FormInput label={t('driver.cash_rs')} name="cash_recharge" icon={Banknote} keyboard="numeric" /></View>
             </View>
 
             <TouchableOpacity 
@@ -295,7 +370,7 @@ const DriverDataEntryForm = () => {
               activeOpacity={0.8}
               style={[styles.submitBtn, loading && { opacity: 0.7 }]}
             >
-              {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.submitText}>COMMIT TO CLOUD</Text>}
+              {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.submitText}>{t('driver.commit_to_cloud')}</Text>}
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -312,16 +387,16 @@ const DriverDataEntryForm = () => {
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
               <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>Select Active Hub</Text>
+                <Text style={styles.modalTitle}>{t('driver.select_active_hub')}</Text>
                 <TouchableOpacity onPress={() => setShowCityModal(false)}>
-                  <Text style={styles.closeText}>Cancel</Text>
+                  <Text style={styles.closeText}>{t('common.cancel')}</Text>
                 </TouchableOpacity>
               </View>
 
               <View style={styles.modalSearch}>
                 <Search size={18} color={THEME.textSecondary} />
                 <TextInput
-                  placeholder="Filter cities..."
+                  placeholder={t('driver.filter_cities')}
                   value={searchQuery}
                   onChangeText={setSearchQuery}
                   style={styles.modalSearchInput}
@@ -337,7 +412,7 @@ const DriverDataEntryForm = () => {
                 </View>
               ) : (
                 <FlatList
-                  data={[...filteredCities, { id: 'OTHER', name: 'Other', is_active: true }]}
+                  data={[...filteredCities, { id: 'OTHER', name: t('driver.other'), is_active: true }]}
                   keyExtractor={item => item.id}
                   renderItem={({ item }) => (
                     <TouchableOpacity 
@@ -359,9 +434,16 @@ const DriverDataEntryForm = () => {
                           selectedCity === (item.id === 'OTHER' ? 'OTHER' : item.name) && styles.cityItemTextActive,
                           item.id === 'OTHER' && { color: THEME.primary, fontWeight: '700' }
                         ]}>
-                          {item.id === 'OTHER' 
-                            ? 'Add Custom City / Other' 
-                            : item.type === 'hub' ? `${item.name} (Hub)` : item.name
+                          {item.id === 'OTHER'
+                            ? t('driver.add_custom_city')
+                            : (() => {
+                                const rawLabel = item.type === 'hub'
+                                  ? `${item.name} (Hub)`
+                                  : item.name;
+                                return i18n.language === 'gu'
+                                  ? cityNameToGujarati(rawLabel)
+                                  : rawLabel;
+                              })()
                           }
                         </Text>
                       </View>
@@ -387,7 +469,7 @@ const DriverDataEntryForm = () => {
       >
         <View style={styles.snackContent}>
           <CheckCircle2 size={16} color="#FFF" />
-          <Text style={styles.snackText}>Transaction securely committed to database</Text>
+          <Text style={styles.snackText}>{t('driver.transaction_committed')}</Text>
         </View>
       </Snackbar>
     </SafeAreaView>
@@ -419,7 +501,7 @@ const styles = StyleSheet.create({
   modalTitle: { fontSize: 18, fontWeight: '900', color: THEME.textMain },
   closeText: { color: THEME.primary, fontWeight: '700' },
   modalSearch: { flexDirection: 'row', alignItems: 'center', backgroundColor: THEME.input, borderRadius: 14, paddingHorizontal: 16, height: 50, marginBottom: 20, borderWidth: 1, borderColor: THEME.border },
-  modalSearchInput: { flex: 1, backgroundColor: 'transparent', height: '100%', marginLeft: 10 },
+  modalSearchInput: { flex: 1, backgroundColor: 'transparent', height: 48, marginLeft: 10 },
   modalLoading: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   cityList: { paddingBottom: 40 },
   cityItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 18 },

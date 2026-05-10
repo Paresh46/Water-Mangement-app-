@@ -6,13 +6,16 @@ import { InvestorList } from '../screens/investor/InvestorList';
 import { AnalyticsDashboard } from '../screens/analytics/AnalyticsDashboard';
 import { AdminProfile } from '../screens/profile/AdminProfile';
 import { DriverManagementScreen } from '../screens/driver/DriverManagementScreen';
+import { LocalInvestorManagement } from '../screens/localInvestor/LocalInvestorManagement';
 import { MainTabParamList } from './types';
-import { LayoutDashboard, Map, Users, BarChart3, User, Menu, Truck } from 'lucide-react-native';
+import { LayoutDashboard, Map, Users, BarChart3, User, Menu, Truck, UserCheck, FileEdit } from 'lucide-react-native';
 import { TouchableOpacity, View, Text, Platform, useWindowDimensions, StyleSheet } from 'react-native';
 import { DrawerActions } from '@react-navigation/native';
 import { BlurView } from 'expo-blur';
 import { useDispatch } from 'react-redux';
 import { toggleSidebar } from '../store/uiSlice';
+import { useTranslation } from 'react-i18next';
+import { LanguageToggle } from '../components/LanguageToggle';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
@@ -29,6 +32,7 @@ const THEME = {
 
 export const TabNavigator = () => {
   const dispatch = useDispatch();
+  const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const isLargeScreen = width >= 1024;
 
@@ -66,12 +70,13 @@ export const TabNavigator = () => {
           let label = '';
           
           switch (route.name) {
-            case 'Dashboard': IconComponent = LayoutDashboard; label = 'Core'; break;
-            case 'Cities': IconComponent = Map; label = 'Hubs'; break;
-            case 'Investors': IconComponent = Users; label = 'Network'; break;
-            case 'Reports': IconComponent = BarChart3; label = 'Insight'; break;
-            case 'Profile': IconComponent = User; label = 'Admin'; break;
-            case 'DriverLogs': IconComponent = Truck; label = 'Fleet'; break;
+            case 'Dashboard': IconComponent = LayoutDashboard; label = t('tab_core'); break;
+            case 'Cities': IconComponent = Map; label = t('tab_hubs'); break;
+            case 'Investors': IconComponent = Users; label = t('tab_network'); break;
+            case 'Reports': IconComponent = BarChart3; label = t('tab_insight'); break;
+            case 'Profile': IconComponent = User; label = t('tab_admin'); break;
+            case 'DriverLogs': IconComponent = Truck; label = t('tab_fleet'); break;
+            case 'LocalInvestors': IconComponent = UserCheck; label = t('tab_local_invest'); break;
             default: IconComponent = LayoutDashboard; label = '';
           }
 
@@ -117,6 +122,11 @@ export const TabNavigator = () => {
             <Menu size={20} color="#FFF" />
           </TouchableOpacity>
         ),
+        headerRight: () => (
+          <View style={{ marginRight: 20 }}>
+            <LanguageToggle />
+          </View>
+        ),
       })}
     >
       <Tab.Screen 
@@ -124,8 +134,9 @@ export const TabNavigator = () => {
         component={AdminDashboard} 
         options={{ headerShown: false }}
       />
-      <Tab.Screen name="Cities" component={CityManagement} />
-      <Tab.Screen name="Investors" component={InvestorList} />
+      <Tab.Screen name="Cities" component={CityManagement} options={{ title: t('navigation.network_hubs').toUpperCase() }} />
+      <Tab.Screen name="Investors" component={InvestorList} options={{ title: t('navigation.distributors').toUpperCase() }} />
+      <Tab.Screen name="LocalInvestors" component={LocalInvestorManagement} options={{ title: t('navigation.local_investors').toUpperCase() }} />
       <Tab.Screen name="Reports" component={AnalyticsDashboard} options={{ headerShown: false }} />
       <Tab.Screen name="Profile" component={AdminProfile} />
       <Tab.Screen name="DriverLogs" component={DriverManagementScreen} />

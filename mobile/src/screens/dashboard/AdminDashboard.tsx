@@ -37,6 +37,8 @@ import { RootState } from '../../store/reduxStore';
 import { useNavigation, DrawerActions } from '@react-navigation/native';
 import { Avatar } from 'react-native-paper';
 import { format } from 'date-fns';
+import { useTranslation } from 'react-i18next';
+import { LanguageToggle } from '../../components/LanguageToggle';
 
 const { width } = Dimensions.get('window');
 
@@ -75,6 +77,7 @@ const KpiNode = ({ title, value, icon: Icon, color, trend }: any) => (
 export const AdminDashboard = () => {
   const user = useAuthStore(state => state.user);
   const navigation = useNavigation<any>();
+  const { t } = useTranslation();
   const { investors } = useSelector((state: RootState) => state.investors);
   const { cities } = useSelector((state: RootState) => state.cities);
   
@@ -112,10 +115,10 @@ export const AdminDashboard = () => {
             <View style={styles.activeStatus} />
           </TouchableOpacity>
           <View style={styles.brandBox}>
-            <Text style={styles.brandTitle}>CONTROL CENTER</Text>
+            <Text style={styles.brandTitle}>{t('navigation.control_center').toUpperCase()}</Text>
             <View style={styles.statusRow}>
               <Animated.View style={[styles.statusDot, { opacity: pulseAnim }]} />
-              <Text style={styles.statusText}>SYSTEM NOMINAL</Text>
+              <Text style={styles.statusText}>{t('dashboard.system_nominal')}</Text>
             </View>
           </View>
         </View>
@@ -125,6 +128,9 @@ export const AdminDashboard = () => {
             <Bell size={20} color={THEME.textDim} />
             <View style={styles.badge} />
           </TouchableOpacity>
+          <View style={{ marginLeft: 12 }}>
+            <LanguageToggle />
+          </View>
         </View>
       </View>
 
@@ -138,7 +144,7 @@ export const AdminDashboard = () => {
           </View>
           <View style={styles.telemetryItem}>
             <Cpu size={12} color={THEME.secondary} />
-            <Text style={[styles.telemetryText, { color: THEME.secondary }]}>CLOUD SYNC ACTIVE</Text>
+            <Text style={[styles.telemetryText, { color: THEME.secondary }]}>{t('dashboard.cloud_sync_active')}</Text>
           </View>
         </View>
 
@@ -151,8 +157,8 @@ export const AdminDashboard = () => {
         >
           <View style={styles.heroHeader}>
             <View>
-              <Text style={styles.heroLabel}>NET DISTRIBUTION VOLUME</Text>
-              <Text style={styles.heroValue}>1,284,502 <Text style={styles.heroUnit}>LITERS</Text></Text>
+              <Text style={styles.heroLabel}>{t('dashboard.net_distribution_volume')}</Text>
+              <Text style={styles.heroValue}>1,284,502 <Text style={styles.heroUnit}>{t('dashboard.liters')}</Text></Text>
             </View>
             <View style={styles.heroIconBox}>
               <Droplets size={24} color="#FFF" />
@@ -161,12 +167,12 @@ export const AdminDashboard = () => {
           
           <View style={styles.heroGrid}>
             <View style={styles.heroStat}>
-              <Text style={styles.heroStatLabel}>ACTIVE HUBS</Text>
-              <Text style={styles.heroStatValue}>{cities.length} Operational</Text>
+              <Text style={styles.heroStatLabel}>{t('navigation.network_hubs').toUpperCase()}</Text>
+              <Text style={styles.heroStatValue}>{cities.length} {t('dashboard.operational')}</Text>
             </View>
             <View style={styles.heroStat}>
-              <Text style={styles.heroStatLabel}>THROUGHPUT</Text>
-              <Text style={styles.heroStatValue}>98.4% Efficiency</Text>
+              <Text style={styles.heroStatLabel}>{t('dashboard.efficiency').toUpperCase()}</Text>
+              <Text style={styles.heroStatValue}>98.4% {t('dashboard.efficiency')}</Text>
             </View>
           </View>
         </LinearGradient>
@@ -174,28 +180,28 @@ export const AdminDashboard = () => {
         {/* 🎛️ KPI COMMAND GRID */}
         <View style={styles.kpiGrid}>
           <KpiNode 
-            title="Investors" 
+            title={t('navigation.distributors')} 
             value={investors.length.toString()} 
             icon={Users} 
             color={THEME.primary} 
             trend="+12%" 
           />
           <KpiNode 
-            title="Fleet Units" 
+            title={t('dashboard.fleet_units')} 
             value="156" 
             icon={Truck} 
             color={THEME.accent} 
             trend="Live" 
           />
           <KpiNode 
-            title="Network Hubs" 
+            title={t('navigation.network_hubs')} 
             value={cities.length.toString()} 
             icon={MapPin} 
             color={THEME.secondary} 
             trend="+2" 
           />
           <KpiNode 
-            title="System Load" 
+            title={t('dashboard.system_load')} 
             value="24%" 
             icon={Cpu} 
             color="#EC4899" 
@@ -204,30 +210,30 @@ export const AdminDashboard = () => {
 
         {/* 📈 OPERATIONAL LOGS */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>SYSTEM ACTIVITY LOG</Text>
+          <Text style={styles.sectionTitle}>{t('dashboard.system_activity_log')}</Text>
           <TouchableOpacity style={styles.exportLink}>
             <Download size={14} color={THEME.primary} />
-            <Text style={styles.exportLinkText}>GENERATE EXCEL</Text>
+            <Text style={styles.exportLinkText}>{t('dashboard.generate_excel')}</Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.logContainer}>
           <ActivityRow 
-            title="Investor Authorized" 
+            title={t('dashboard.investor_authorized')} 
             desc="Suresh Patel verified for Surat Hub" 
             time="12m ago" 
             icon={ShieldCheck} 
             color={THEME.secondary}
           />
           <ActivityRow 
-            title="Fleet Deployment" 
+            title={t('dashboard.fleet_deployment')} 
             desc="Tanker #452 synced to Ahmedabad" 
             time="45m ago" 
             icon={Truck} 
             color={THEME.accent}
           />
           <ActivityRow 
-            title="Protocol Update" 
+            title={t('dashboard.protocol_update')} 
             desc="Network encryption protocols refreshed" 
             time="1h ago" 
             icon={Cpu} 

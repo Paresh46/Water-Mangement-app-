@@ -9,3 +9,4 @@ web-build/
 .vscode/
 *.env
 .DS_Store
+mobile/metro_error_*.json

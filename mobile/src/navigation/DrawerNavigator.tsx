@@ -2,7 +2,7 @@ import React from 'react';
 import { createDrawerNavigator, DrawerContentScrollView } from '@react-navigation/drawer';
 import { TabNavigator } from './TabNavigator';
 import { COLORS, SHADOWS } from '../constants/theme';
-import { View, Text, StyleSheet, Alert, TouchableOpacity, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, Alert, TouchableOpacity, useWindowDimensions, Platform } from 'react-native';
 import { 
   User, 
   LogOut, 
@@ -13,7 +13,8 @@ import {
   Truck, 
   ShieldCheck,
   ChevronRight,
-  Circle
+  Circle,
+  UserCheck,
 } from 'lucide-react-native';
 import { useAuthStore } from '../store/authStore';
 import { useSelector, useDispatch } from 'react-redux';
@@ -22,6 +23,8 @@ import { Avatar } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation, DrawerActions } from '@react-navigation/native';
 import Animated, { FadeIn, SlideInLeft } from 'react-native-reanimated';
+import { useTranslation } from 'react-i18next';
+import { LanguageToggle } from '../components/LanguageToggle';
 
 const Drawer = createDrawerNavigator();
 
@@ -64,29 +67,42 @@ const DrawerItemCustom = ({ label, icon: Icon, onPress, active, collapsed }: any
 
 const CustomDrawerContent = (props: any) => {
   const { user, signOut } = useAuthStore();
+  const { t } = useTranslation();
   const isSidebarCollapsed = useSelector((state: RootState) => state.ui.isSidebarCollapsed);
   
   const state = props.state;
   const activeRoute = state.routes[state.index].name;
 
-  const handleLogout = () => {
-    Alert.alert('🔒 SYSTEM TERMINATION', 'Confirm session revocation?', [
-      { text: 'Cancel', style: 'cancel' },
-      { 
-        text: 'Logout', 
-        style: 'destructive', 
-        onPress: async () => await signOut()
+  const handleLogout = async () => {
+    const performSignOut = async () => {
+      try {
+        await signOut();
+      } catch (e) {
+        console.error('[Drawer] signOut failed:', e);
       }
-    ]);
+    };
+
+    if (Platform.OS === 'web') {
+      // Alert.alert is a no-op on web — use native browser confirm
+      if (window.confirm(t('navigation.confirm_revocation'))) {
+        await performSignOut();
+      }
+    } else {
+      Alert.alert(t('navigation.terminate_session'), t('navigation.confirm_revocation'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('common.logout'), style: 'destructive', onPress: performSignOut },
+      ]);
+    }
   };
 
   const menuItems = [
-    { label: 'Control Center', icon: LayoutDashboard, route: 'Dashboard' },
-    { label: 'Network Hubs', icon: Map, route: 'Cities' },
-    { label: 'Distributors', icon: Users, route: 'Investors' },
-    { label: 'Fleet Logs', icon: Truck, route: 'DriverLogs' },
-    { label: 'Performance', icon: BarChart3, route: 'Reports' },
-    { label: 'Profile', icon: User, route: 'Profile' },
+    { label: t('navigation.control_center'), icon: LayoutDashboard, route: 'Dashboard' },
+    { label: t('navigation.network_hubs'), icon: Map, route: 'Cities' },
+    { label: t('navigation.distributors'), icon: Users, route: 'Investors' },
+    { label: t('navigation.local_investors'), icon: UserCheck, route: 'LocalInvestors' },
+    { label: t('navigation.fleet_logs'), icon: Truck, route: 'DriverLogs' },
+    { label: t('navigation.performance'), icon: BarChart3, route: 'Reports' },
+    { label: t('profile.title'), icon: User, route: 'Profile' },
   ];
 
   return (
@@ -112,7 +128,7 @@ const CustomDrawerContent = (props: any) => {
                 <Text style={styles.userName} numberOfLines={1}>{user?.name || 'Administrator'}</Text>
                 <View style={styles.roleTag}>
                   <ShieldCheck size={10} color="#10B981" />
-                  <Text style={styles.roleText}>VERIFIED ADMIN</Text>
+                  <Text style={styles.roleText}>{t('navigation.verified_admin')}</Text>
                 </View>
               </View>
             )}
@@ -121,7 +137,7 @@ const CustomDrawerContent = (props: any) => {
       </View>
 
       <DrawerContentScrollView {...props} style={styles.itemsScroll} contentContainerStyle={{ paddingVertical: 20 }}>
-        {!isSidebarCollapsed && <Text style={styles.sectionLabel}>CORE SYSTEMS</Text>}
+        {!isSidebarCollapsed && <Text style={styles.sectionLabel}>{t('navigation.core_systems')}</Text>}
         {menuItems.map((item) => {
           const isFocused = activeRoute === 'MainTabs' && props.state.routes[props.state.index].state?.routes[props.state.routes[props.state.index].state?.index ?? 0]?.name === item.route;
 
@@ -142,10 +158,17 @@ const CustomDrawerContent = (props: any) => {
       <View style={styles.footer}>
         <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
           <LogOut size={18} color="#EF4444" />
-          {!isSidebarCollapsed && <Text style={styles.logoutText}>Terminate Session</Text>}
+          {!isSidebarCollapsed && <Text style={styles.logoutText}>{t('navigation.terminate_session')}</Text>}
         </TouchableOpacity>
+        
         {!isSidebarCollapsed && (
-          <Text style={styles.versionInfo}>ENTERPRISE OS v2.0.4</Text>
+          <View style={styles.drawerLanguageToggle}>
+            <LanguageToggle />
+          </View>
+        )}
+
+        {!isSidebarCollapsed && (
+          <Text style={styles.versionInfo}>{t('profile.version')}</Text>
         )}
       </View>
     </View>
@@ -280,5 +303,9 @@ const styles = StyleSheet.create({
     fontWeight: '700', 
     marginTop: 16, 
     letterSpacing: 2 
-  }
+  },
+  drawerLanguageToggle: {
+    marginTop: 16,
+    alignItems: 'center',
+  },
 });

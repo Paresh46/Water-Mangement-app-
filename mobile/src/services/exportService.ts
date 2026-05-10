@@ -32,7 +32,7 @@ class ExportService {
 
     // Add Total Row
     formatted.push({
-      'No': '',
+      'No': 0 as any,
       'Date': '',
       'Driver': '',
       'City': '',
@@ -180,9 +180,9 @@ class ExportService {
       XLSX.writeFile(wb, fileName);
     } else {
       const wbout = XLSX.write(wb, { type: 'base64', bookType: 'xlsx' });
-      const uri = FileSystem.cacheDirectory + fileName;
-      await FileSystem.writeAsStringAsync(uri, wbout, {
-        encoding: FileSystem.EncodingType.Base64,
+      const uri = (FileSystem as any).cacheDirectory + fileName;
+      await (FileSystem as any).writeAsStringAsync(uri, wbout, {
+        encoding: (FileSystem as any).EncodingType.Base64,
       });
 
       await Sharing.shareAsync(uri, {

@@ -15,19 +15,22 @@ import { RootState, AppDispatch } from '../../store/reduxStore';
 import { createInvestor } from '../../store/investorSlice';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../config/i18n';
 
 const schema = yup.object().shape({
-  fullName: yup.string().required('Full name is required'),
-  mobileNumber: yup.string().matches(/^[0-9]{10}$/, 'Must be a 10-digit number').required(),
-  aadhaarNumber: yup.string().matches(/^[0-9]{12}$/, 'Must be a 12-digit number').required(),
-  email: yup.string().email('Invalid email').required(),
-  city: yup.string().required('City is required'),
-  address: yup.string().required('Address is required'),
+  fullName: yup.string().required(() => i18n.t('validation.full_name_required')),
+  mobileNumber: yup.string().matches(/^[0-9]{10}$/, () => i18n.t('validation.must_be_10_digit')).required(() => i18n.t('validation.mobile_required')),
+  aadhaarNumber: yup.string().matches(/^[0-9]{12}$/, () => i18n.t('validation.must_be_12_digit')).required(() => i18n.t('validation.aadhaar_required')),
+  email: yup.string().email(() => i18n.t('validation.invalid_email')).required(() => i18n.t('validation.email_required')),
+  city: yup.string().required(() => i18n.t('validation.city_required')),
+  address: yup.string().required(() => i18n.t('validation.address_required')),
 });
 
 export const AddInvestorForm = () => {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const [showSuccess, setShowSuccess] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [menuVisible, setMenuVisible] = React.useState(false); // 🛡️ MOVED TO TOP LEVEL
@@ -101,7 +104,7 @@ export const AddInvestorForm = () => {
       setShowSuccess(true);
     } catch (error: any) {
       console.error('Upload Failed:', error);
-      Alert.alert('SYSTEM ERROR', error || 'Failed to save investor to database.');
+      Alert.alert(t('common.error'), error || t('investor.database_sync_failed'));
     } finally {
       setLoading(false);
     }
@@ -119,7 +122,7 @@ export const AddInvestorForm = () => {
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
             <ChevronLeft color="#FFF" size={24} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Onboard Investor</Text>
+          <Text style={styles.headerTitle}>{t('investor.onboard_investor')}</Text>
           <View style={{ width: 40 }} />
         </View>
       </LinearGradient>
@@ -129,13 +132,13 @@ export const AddInvestorForm = () => {
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.title}>Add Local Investor</Text>
-        <Text style={styles.subtitle}>Fill in details to assign a new investor</Text>
+        <Text style={styles.title}>{t('investor.add_local_investor')}</Text>
+        <Text style={styles.subtitle}>{t('investor.fill_details')}</Text>
 
         <GlassView intensity={10} style={styles.formCard}>
           <View style={styles.sectionHeader}>
             <User size={18} color={COLORS.primary} />
-            <Text style={styles.sectionTitle}>Personal Details</Text>
+            <Text style={styles.sectionTitle}>{t('investor.personal_details')}</Text>
           </View>
 
         <Controller
@@ -144,7 +147,7 @@ export const AddInvestorForm = () => {
           render={({ field: { onChange, onBlur, value } }) => (
             <View style={styles.inputContainer}>
               <TextInput
-                label="Full Name"
+                label={t('investor.full_name')}
                 mode="outlined"
                 onBlur={onBlur}
                 onChangeText={onChange}
@@ -164,7 +167,7 @@ export const AddInvestorForm = () => {
             render={({ field: { onChange, onBlur, value } }) => (
               <View style={[styles.inputContainer, { flex: 1, marginRight: 8 }]}>
                 <TextInput
-                  label="Mobile No."
+                  label={t('investor.mobile_no')}
                   mode="outlined"
                   keyboardType="phone-pad"
                   onBlur={onBlur}
@@ -182,7 +185,7 @@ export const AddInvestorForm = () => {
             render={({ field: { onChange, onBlur, value } }) => (
               <View style={[styles.inputContainer, { flex: 1.5 }]}>
                 <TextInput
-                  label="Email ID"
+                  label={t('investor.email_id')}
                   mode="outlined"
                   onBlur={onBlur}
                   onChangeText={onChange}
@@ -197,7 +200,7 @@ export const AddInvestorForm = () => {
 
         <View style={styles.sectionHeader}>
           <CreditCard size={18} color={COLORS.primary} />
-          <Text style={styles.sectionTitle}>Identification Details</Text>
+          <Text style={styles.sectionTitle}>{t('investor.identification_details')}</Text>
         </View>
 
         <Controller
@@ -206,7 +209,7 @@ export const AddInvestorForm = () => {
           render={({ field: { onChange, onBlur, value } }) => (
             <View style={styles.inputContainer}>
               <TextInput
-                label="Aadhaar Card Number"
+                label={t('investor.aadhaar_card_number')}
                 mode="outlined"
                 keyboardType="numeric"
                 onBlur={onBlur}
@@ -221,7 +224,7 @@ export const AddInvestorForm = () => {
 
         <View style={styles.sectionHeader}>
           <MapPin size={18} color={COLORS.primary} />
-          <Text style={styles.sectionTitle}>Location Details</Text>
+          <Text style={styles.sectionTitle}>{t('investor.location_details')}</Text>
         </View>
 
         <Controller
@@ -235,12 +238,12 @@ export const AddInvestorForm = () => {
                 anchor={
                   <TouchableOpacity onPress={() => setMenuVisible(true)}>
                     <TextInput
-                      label="Assigned City Node"
+                      label={t('investor.assigned_city_node')}
                       mode="outlined"
                       value={value}
                       editable={false} // 🛡️ ZERO-BYPASS: Manual entry BLOCKED
                       error={!!errors.city}
-                      placeholder="Select an existing hub..."
+                      placeholder={t('investor.select_hub')}
                       right={<TextInput.Icon icon="chevron-down" />}
                       pointerEvents="none"
                     />
@@ -262,7 +265,7 @@ export const AddInvestorForm = () => {
                     />
                   ))
                 ) : (
-                  <Menu.Item title="No active hubs found" disabled />
+                  <Menu.Item title={t('investor.no_active_hubs')} disabled />
                 )}
               </Menu>
               {errors.city && <HelperText type="error">{errors.city.message}</HelperText>}
@@ -276,7 +279,7 @@ export const AddInvestorForm = () => {
           render={({ field: { onChange, onBlur, value } }) => (
             <View style={styles.inputContainer}>
               <TextInput
-                label="Full Address"
+                label={t('investor.full_address')}
                 mode="outlined"
                 multiline
                 numberOfLines={3}
@@ -291,22 +294,22 @@ export const AddInvestorForm = () => {
 
         <View style={styles.sectionHeader}>
           <Upload size={18} color={COLORS.primary} />
-          <Text style={styles.sectionTitle}>Secure Documents (Aadhaar Only)</Text>
+          <Text style={styles.sectionTitle}>{t('investor.secure_documents')}</Text>
         </View>
 
         <View style={styles.uploadRow}>
           <DocumentUploadZone 
-            label="User Photo" 
+            label={t('investor.user_photo')} 
             type="photo" 
             onFileSelect={(file) => setFiles(prev => ({ ...prev, photo: file }))} 
           />
           <DocumentUploadZone 
-            label="Aadhaar Front" 
+            label={t('investor.aadhaar_front')} 
             type="aadhaar_front" 
             onFileSelect={(file) => setFiles(prev => ({ ...prev, aadhaarFront: file }))} 
           />
           <DocumentUploadZone 
-            label="Aadhaar Back" 
+            label={t('investor.aadhaar_back')} 
             type="aadhaar_back" 
             onFileSelect={(file) => setFiles(prev => ({ ...prev, aadhaarBack: file }))} 
           />
@@ -320,16 +323,16 @@ export const AddInvestorForm = () => {
           style={[styles.submitButton, (!isFormValid || loading) && { opacity: 0.6 }]}
           contentStyle={{ paddingVertical: 8 }}
         >
-          {loading ? 'Verifying Documents...' : 'Create Investor & Generate Credentials'}
+          {loading ? t('investor.verifying_documents') : t('investor.create_investor_generate_credentials')}
         </Button>
 
         {!isFormValid && (
           <View style={styles.validationHint}>
-            <Text style={styles.hintTitle}>Remaining Requirements:</Text>
-            {!hookFormValid && <Text style={styles.hintItem}>• Complete all text fields correctly</Text>}
-            {!files.photo && <Text style={styles.hintItem}>• Upload User Photo</Text>}
-            {!files.aadhaarFront && <Text style={styles.hintItem}>• Upload Aadhaar Front</Text>}
-            {!files.aadhaarBack && <Text style={styles.hintItem}>• Upload Aadhaar Back</Text>}
+            <Text style={styles.hintTitle}>{t('investor.remaining_requirements')}</Text>
+            {!hookFormValid && <Text style={styles.hintItem}>• {t('investor.complete_all_text_fields')}</Text>}
+            {!files.photo && <Text style={styles.hintItem}>• {t('investor.upload_user_photo')}</Text>}
+            {!files.aadhaarFront && <Text style={styles.hintItem}>• {t('investor.upload_aadhaar_front')}</Text>}
+            {!files.aadhaarBack && <Text style={styles.hintItem}>• {t('investor.upload_aadhaar_back')}</Text>}
           </View>
         )}
       </GlassView>
@@ -338,12 +341,12 @@ export const AddInvestorForm = () => {
         <Modal visible={showSuccess} onDismiss={() => setShowSuccess(false)} contentContainerStyle={styles.modal}>
           <View style={styles.successContent}>
             <CheckCircle2 size={60} color={COLORS.success} />
-            <Text style={styles.successTitle}>Success!</Text>
+            <Text style={styles.successTitle}>{t('common.success')}!</Text>
             <Text style={styles.successMessage}>
-              Local investor has been registered successfully.
+              {t('investor.registered_successfully')}
             </Text>
             <Button mode="contained" onPress={handleFinish} style={styles.modalButton}>
-              Go to Credentials
+              {t('investor.go_to_credentials')}
             </Button>
           </View>
         </Modal>

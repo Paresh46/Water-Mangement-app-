@@ -33,6 +33,7 @@ import { supabase } from '../../config/supabase';
 import { COLORS, SPACING, BORDER_RADIUS, SHADOWS } from '../../constants/theme';
 import { format } from 'date-fns';
 import { exportService } from '../../services/exportService';
+import { useTranslation } from 'react-i18next';
 
 const { width } = Dimensions.get('window');
 
@@ -48,6 +49,7 @@ export const DriverManagementScreen = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const { t } = useTranslation();
   
   // 👥 DRIVER FILTER STATE
   const [selectedDriver, setSelectedDriver] = useState<string | null>(null);
@@ -126,14 +128,14 @@ export const DriverManagementScreen = () => {
   const TableHeader = () => (
     <View style={styles.headerRow}>
       <View style={{ width: 15 }} />
-      <Text style={[styles.headerText, { width: 100 }]}>DATE</Text>
-      <Text style={[styles.headerText, { width: 120 }]}>OPERATOR</Text>
-      <Text style={[styles.headerText, { width: 120 }]}>CITY/AREA</Text>
-      <Text style={[styles.headerText, { width: 160 }]}>CUSTOMER</Text>
-      <Text style={[styles.headerText, { width: 120 }]}>VEHICLE</Text>
-      <Text style={[styles.headerText, { width: 90, textAlign: 'right' }]}>WATER</Text>
-      <Text style={[styles.headerText, { width: 90, textAlign: 'right' }]}>CARD</Text>
-      <Text style={[styles.headerText, { width: 110, textAlign: 'right' }]}>RECHARGE</Text>
+      <Text style={[styles.headerText, { width: 100 }]}>{t('driver.date')}</Text>
+      <Text style={[styles.headerText, { width: 120 }]}>{t('driver.operator')}</Text>
+      <Text style={[styles.headerText, { width: 120 }]}>{t('driver.city_area')}</Text>
+      <Text style={[styles.headerText, { width: 160 }]}>{t('driver.customer')}</Text>
+      <Text style={[styles.headerText, { width: 120 }]}>{t('driver.vehicle')}</Text>
+      <Text style={[styles.headerText, { width: 90, textAlign: 'right' }]}>{t('driver.water')}</Text>
+      <Text style={[styles.headerText, { width: 90, textAlign: 'right' }]}>{t('driver.card')}</Text>
+      <Text style={[styles.headerText, { width: 110, textAlign: 'right' }]}>{t('driver.recharge')}</Text>
     </View>
   );
 
@@ -166,13 +168,13 @@ export const DriverManagementScreen = () => {
               onPress={() => setActiveTab('data')}
               style={[styles.pill, activeTab === 'data' && styles.activePill]}
             >
-              <Text style={[styles.pillText, activeTab === 'data' && styles.activePillText]}>Real-time Logs</Text>
+              <Text style={[styles.pillText, activeTab === 'data' && styles.activePillText]}>{t('driver.real_time_logs')}</Text>
             </Pressable>
             <Pressable 
               onPress={() => setActiveTab('files')}
               style={[styles.pill, activeTab === 'files' && styles.activePill]}
             >
-              <Text style={[styles.pillText, activeTab === 'files' && styles.activePillText]}>System Reports</Text>
+              <Text style={[styles.pillText, activeTab === 'files' && styles.activePillText]}>{t('driver.system_reports')}</Text>
             </Pressable>
           </View>
 
@@ -187,16 +189,16 @@ export const DriverManagementScreen = () => {
                   activeOpacity={0.8}
                 >
                   <FileSpreadsheet size={18} color="#FFF" />
-                  <Text style={styles.exportBtnText}>EXPORT</Text>
+                  <Text style={styles.exportBtnText}>{t('driver.export')}</Text>
                 </TouchableOpacity>
               }
             >
-              <Menu.Item onPress={() => { handleExport('MASTER'); setMenuVisible(false); }} title="Master Excel (Multi-Sheet)" leadingIcon="database-export" />
-              <Menu.Item onPress={() => { handleExport('BATCH'); setMenuVisible(false); }} title="Individual Batch (Separate Files)" leadingIcon="file-multiple" />
+              <Menu.Item onPress={() => { handleExport('MASTER'); setMenuVisible(false); }} title={t('driver.master_excel')} leadingIcon="database-export" />
+              <Menu.Item onPress={() => { handleExport('BATCH'); setMenuVisible(false); }} title={t('driver.individual_batch')} leadingIcon="file-multiple" />
               <Divider />
               <Menu.Item 
                 onPress={() => { handleExport('DRIVER'); setMenuVisible(false); }} 
-                title={selectedDriver ? `Export ${DRIVERS.find(d => d.id === selectedDriver)?.name}` : "Filter Driver First"} 
+                title={selectedDriver ? t('driver.export_driver', { name: DRIVERS.find(d => d.id === selectedDriver)?.name }) : t('driver.filter_driver_first')} 
                 disabled={!selectedDriver}
                 leadingIcon="account-details"
               />
@@ -209,7 +211,7 @@ export const DriverManagementScreen = () => {
             <View style={[styles.searchWrapper, isSearchFocused && styles.searchFocused]}>
               <Search size={18} color={isSearchFocused ? '#6366F1' : '#64748B'} />
               <Searchbar
-                placeholder="Search by customer, driver, or city..."
+                placeholder={t('driver.search_placeholder')}
                 onChangeText={setSearchQuery}
                 value={searchQuery}
                 onFocus={() => setIsSearchFocused(true)}
@@ -230,7 +232,7 @@ export const DriverManagementScreen = () => {
                   { transform: [{ scale: pressed ? 0.96 : 1 }] }
                 ]}
               >
-                <Text style={[styles.tagText, !selectedDriver && styles.activeTagText]}>All Operators</Text>
+                <Text style={[styles.tagText, !selectedDriver && styles.activeTagText]}>{t('driver.all_operators')}</Text>
               </Pressable>
               {DRIVERS.map(driver => (
                 <Pressable 
@@ -255,7 +257,7 @@ export const DriverManagementScreen = () => {
       {loading && !refreshing ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color="#6366F1" />
-          <Text style={styles.loadingText}>Establishing Secure Data Pipeline...</Text>
+          <Text style={styles.loadingText}>{t('driver.establishing_secure_data_pipeline')}</Text>
         </View>
       ) : (
         <View style={styles.gridContainer}>
@@ -273,8 +275,8 @@ export const DriverManagementScreen = () => {
                   ListEmptyComponent={
                     <View style={styles.emptyBox}>
                       <LayoutGrid size={48} color="rgba(148, 163, 184, 0.1)" />
-                      <Text style={styles.emptyTitle}>NO OPERATIONAL DATA</Text>
-                      <Text style={styles.emptySub}>Awaiting encrypted cloud sync from driver terminals</Text>
+                      <Text style={styles.emptyTitle}>{t('driver.no_operational_data')}</Text>
+                      <Text style={styles.emptySub}>{t('driver.awaiting_encrypted_cloud_sync')}</Text>
                     </View>
                   }
                 />

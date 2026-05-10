@@ -28,6 +28,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
 import { Truck, ArrowLeft, IdCard } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
+import { LanguageToggle } from '../../components/LanguageToggle';
 
 const { width } = Dimensions.get('window');
 
@@ -70,6 +72,7 @@ type NavProp = NativeStackNavigationProp<AuthStackParamList, 'DriverLogin'>;
 export const DriverLoginScreen = () => {
   const navigation = useNavigation<NavProp>();
   const setAuth    = useAuthStore(state => state.setAuth);
+  const { t } = useTranslation();
 
   const [driverId, setDriverId] = React.useState('');
   const [password, setPassword] = React.useState('');
@@ -93,7 +96,7 @@ export const DriverLoginScreen = () => {
   // ─── Login handler ───────────────────────────────────────────────────────
   const handleLogin = async () => {
     if (!driverId.trim() || !password.trim()) {
-      Alert.alert('ACCESS DENIED', 'Please enter your Driver ID and password');
+      Alert.alert(t('auth.access_denied'), t('auth.enter_driver_id_password'));
       return;
     }
 
@@ -117,12 +120,12 @@ export const DriverLoginScreen = () => {
         await setAuth('jwt_driver_session_token', mockUser);
       } else {
         Alert.alert(
-          'AUTHENTICATION FAILURE',
-          'Invalid Driver ID or password.\nPlease check your credentials.',
+          t('auth.auth_failure'),
+          t('auth.invalid_driver_id_password'),
         );
       }
     } catch {
-      Alert.alert('SYSTEM ERROR', 'Authentication service unavailable');
+      Alert.alert(t('auth.system_error'), t('auth.service_unavailable'));
     } finally {
       setLoading(false);
     }
@@ -151,8 +154,12 @@ export const DriverLoginScreen = () => {
           activeOpacity={0.7}
         >
           <ArrowLeft size={20} color="rgba(255,255,255,0.85)" />
-          <Text style={styles.backText}>Back</Text>
+          <Text style={styles.backText}>{t('common.back')}</Text>
         </TouchableOpacity>
+
+        <View style={styles.languageToggleWrapper}>
+          <LanguageToggle />
+        </View>
 
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -163,8 +170,8 @@ export const DriverLoginScreen = () => {
             <View style={styles.iconWrap}>
               <Truck size={32} color="#10B981" />
             </View>
-            <Text style={styles.title}>DRIVER PORTAL</Text>
-            <Text style={styles.subtitle}>TANKER OPERATOR ACCESS GATEWAY</Text>
+            <Text style={styles.title}>{t('auth.driver_portal')}</Text>
+            <Text style={styles.subtitle}>{t('auth.tanker_operator_access')}</Text>
           </View>
 
           {/* Glass card */}
@@ -173,13 +180,13 @@ export const DriverLoginScreen = () => {
               <View style={styles.cardHeaderRow}>
                 <View style={styles.roleBadge}>
                   <IdCard size={12} color="#10B981" />
-                  <Text style={styles.roleBadgeText}>DRIVER LOGIN</Text>
+                  <Text style={styles.roleBadgeText}>{t('auth.driver_login').toUpperCase()}</Text>
                 </View>
               </View>
 
               {/* Driver ID */}
               <TextInput
-                label="Driver ID"
+                label={t('auth.driver_id')}
                 value={driverId}
                 onChangeText={setDriverId}
                 mode="outlined"
@@ -193,7 +200,7 @@ export const DriverLoginScreen = () => {
 
               {/* Password */}
               <TextInput
-                label="Password"
+                label={t('auth.password')}
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry={!showPass}
@@ -214,7 +221,7 @@ export const DriverLoginScreen = () => {
 
               {/* Login button */}
               <AnimatedButton
-                title={loading ? 'VERIFYING...' : 'UNLOCK DRIVER PORTAL'}
+                title={loading ? t('auth.verifying') : t('auth.unlock_driver_portal')}
                 onPress={handleLogin}
                 style={[styles.button, { backgroundColor: loading ? COLORS.textLight : '#10B981' }]}
                 disabled={loading}
@@ -222,17 +229,17 @@ export const DriverLoginScreen = () => {
 
               {/* Dummy credentials hint */}
               <View style={styles.hintContainer}>
-                <Text style={styles.hintLabel}>🔑  DEMO CREDENTIALS</Text>
+                <Text style={styles.hintLabel}>🔑  {t('auth.demo_credentials').toUpperCase()}</Text>
                 <View style={styles.credRow}>
-                  <Text style={styles.credKey}>Driver ID</Text>
+                  <Text style={styles.credKey}>{t('auth.driver_id')}</Text>
                   <Text style={styles.credVal}>DRV001</Text>
                 </View>
                 <View style={styles.credRow}>
-                  <Text style={styles.credKey}>Password</Text>
+                  <Text style={styles.credKey}>{t('auth.password')}</Text>
                   <Text style={styles.credVal}>Drive@123</Text>
                 </View>
                 <View style={[styles.credRow, { marginTop: 6, opacity: 0.6 }]}>
-                  <Text style={styles.credKey}>Also valid</Text>
+                  <Text style={styles.credKey}>{t('auth.also_valid')}</Text>
                   <Text style={styles.credVal}>DRV002 / Drive@456</Text>
                 </View>
               </View>
@@ -280,6 +287,12 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.85)',
     fontWeight: '700',
     fontSize: 14,
+  },
+  languageToggleWrapper: {
+    position: 'absolute',
+    top: Platform.OS === 'ios' ? 56 : 36,
+    right: 20,
+    zIndex: 50,
   },
   content: {
     width: '90%',

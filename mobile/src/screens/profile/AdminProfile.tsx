@@ -1,25 +1,52 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Dimensions, Platform, Switch } from 'react-native';
 import { COLORS, SPACING, BORDER_RADIUS } from '../../constants/theme';
-import { User, Shield, Bell, Lock, LogOut, ChevronRight, Settings, Mail, CreditCard, HelpCircle, LayoutDashboard } from 'lucide-react-native';
-import { Switch, Divider } from 'react-native-paper';
+import { 
+  User, Shield, Bell, Lock, LogOut, ChevronRight, 
+  Settings, LayoutDashboard, CreditCard, HelpCircle, 
+  Mail, Globe 
+} from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../../store/authStore';
 import { useNavigation } from '@react-navigation/native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Divider } from 'react-native-paper';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const { width } = Dimensions.get('window');
 
 export const AdminProfile = () => {
   const { user, clearAuth } = useAuthStore();
   const navigation = useNavigation<any>();
+  const { t, i18n } = useTranslation();
   const [notifications, setNotifications] = React.useState(true);
   const [faceId, setFaceId] = React.useState(true);
 
-  const handleLogout = () => {
-    Alert.alert('Logout', 'Are you sure you want to logout?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Logout', style: 'destructive', onPress: async () => await clearAuth() },
-    ]);
+  const toggleLanguage = async () => {
+    const newLang = i18n.language === 'en' ? 'gu' : 'en';
+    await i18n.changeLanguage(newLang);
+    await AsyncStorage.setItem('user-language', newLang);
+  };
+
+  const handleLogout = async () => {
+    const performSignOut = async () => {
+      try {
+        await clearAuth();
+      } catch (e) {
+        console.error('[AdminProfile] signOut failed:', e);
+      }
+    };
+
+    if (Platform.OS === 'web') {
+      if (window.confirm(t('common.confirm_logout'))) {
+        await performSignOut();
+      }
+    } else {
+      Alert.alert(t('common.logout'), t('common.confirm_logout'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('common.logout'), style: 'destructive', onPress: performSignOut },
+      ]);
+    }
   };
 
   const SettingRow = ({ icon: Icon, title, right, onPress }: any) => (
@@ -54,60 +81,70 @@ export const AdminProfile = () => {
           <Text style={styles.userName}>{user?.name || 'Harishj'}</Text>
           <Text style={styles.userEmail}>{user?.email || 'admin@watermgmt.io'}</Text>
           <View style={styles.roleBadge}>
-            <Text style={styles.roleText}>{user?.role || 'SYSTEM ADMINISTRATOR'}</Text>
+            <Text style={styles.roleText}>{t('profile.role_admin')}</Text>
           </View>
         </View>
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>ACCOUNT MANAGEMENT</Text>
+        <Text style={styles.sectionLabel}>{t('profile.account_management')}</Text>
         <View style={styles.groupCard}>
           <SettingRow 
             icon={LayoutDashboard} 
-            title="Back to Dashboard" 
+            title={t('navigation.dashboard')} 
             onPress={() => navigation.navigate('Dashboard')}
           />
           <Divider style={styles.divider} />
-          <SettingRow icon={User} title="Personal Information" />
+          <SettingRow icon={User} title={t('profile.personal_info')} />
           <Divider style={styles.divider} />
-          <SettingRow icon={Shield} title="Security & Authentication" />
+          <SettingRow icon={Shield} title={t('profile.security')} />
           <Divider style={styles.divider} />
-          <SettingRow icon={CreditCard} title="Subscription & Billing" />
+          <SettingRow icon={CreditCard} title={t('profile.billing')} />
         </View>
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>PREFERENCES</Text>
+        <Text style={styles.sectionLabel}>{t('profile.preferences')}</Text>
         <View style={styles.groupCard}>
           <SettingRow 
             icon={Bell} 
-            title="Push Notifications" 
+            title={t('profile.push_notifications')} 
             right={<Switch value={notifications} onValueChange={setNotifications} color={COLORS.secondary} />} 
           />
           <Divider style={styles.divider} />
           <SettingRow 
             icon={Lock} 
-            title="Biometric Login" 
+            title={t('profile.biometric_login')} 
             right={<Switch value={faceId} onValueChange={setFaceId} color={COLORS.secondary} />} 
+          />
+          <Divider style={styles.divider} />
+          <SettingRow 
+            icon={Globe} 
+            title={t('profile.language')} 
+            right={
+              <TouchableOpacity onPress={toggleLanguage} style={styles.langToggle}>
+                <Text style={styles.langToggleText}>{i18n.language === 'en' ? 'ENG' : 'ગુજરાતી'}</Text>
+              </TouchableOpacity>
+            } 
           />
         </View>
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionLabel}>SUPPORT & LEGAL</Text>
+        <Text style={styles.sectionLabel}>{t('profile.support_legal')}</Text>
         <View style={styles.groupCard}>
-          <SettingRow icon={HelpCircle} title="Help Center" />
+          <SettingRow icon={HelpCircle} title={t('profile.help_center')} />
           <Divider style={styles.divider} />
-          <SettingRow icon={Mail} title="Contact Support" />
+          <SettingRow icon={Mail} title={t('profile.contact_support')} />
         </View>
       </View>
 
       <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
         <LogOut size={20} color={COLORS.error} />
-        <Text style={styles.logoutText}>Sign Out of System</Text>
+        <Text style={styles.logoutText}>{t('profile.sign_out')}</Text>
       </TouchableOpacity>
 
-      <Text style={styles.versionText}>v1.2.0 • Enterprise SaaS Edition</Text>
+      <Text style={styles.versionText}>{t('profile.version')}</Text>
       <View style={{ height: 100 }} />
     </ScrollView>
   );
@@ -281,5 +318,18 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.textLight,
     fontWeight: '500',
+  },
+  langToggle: {
+    backgroundColor: COLORS.secondary + '15',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: COLORS.secondary + '30',
+  },
+  langToggleText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.secondary,
   },
 });

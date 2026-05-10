@@ -7,7 +7,11 @@ import { useAuthStore } from '../store/authStore';
 
 const { width } = Dimensions.get('window');
 
+import { useTranslation } from 'react-i18next';
+import { LanguageToggle } from '../components/LanguageToggle';
+
 const AdminLogin = () => {
+  const { t } = useTranslation();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -21,7 +25,7 @@ const AdminLogin = () => {
     const trimmedPassword = password.trim();
 
     if (!trimmedUsername || !trimmedPassword) {
-      setError('Please enter both username and password');
+      setError(t('auth.enter_both'));
       return;
     }
 
@@ -41,7 +45,7 @@ const AdminLogin = () => {
         setError(result.error);
       }
     } catch (err) {
-      setError('An unexpected error occurred');
+      setError(t('common.error'));
       console.error(err);
     } finally {
       setLoading(false);
@@ -52,17 +56,20 @@ const AdminLogin = () => {
 
   return (
     <View style={styles.container}>
+      <View style={styles.languageToggleWrapper}>
+        <LanguageToggle />
+      </View>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
       >
         <Card style={styles.card} elevation={4}>
           <Card.Content>
-            <Text style={styles.title}>SYSTEM LOCKED</Text>
-            <Text style={styles.subtitle}>Admin Authentication Required</Text>
+            <Text style={styles.title}>{t('auth.system_locked')}</Text>
+            <Text style={styles.subtitle}>{t('auth.admin_auth_required')}</Text>
 
             <TextInput
-              label="Username"
+              label={t('auth.username')}
               value={username}
               onChangeText={setUsername}
               mode="outlined"
@@ -75,7 +82,7 @@ const AdminLogin = () => {
             />
 
             <TextInput
-              label="Password"
+              label={t('auth.password')}
               value={password}
               onChangeText={setPassword}
               secureTextEntry={!showPassword}
@@ -101,13 +108,13 @@ const AdminLogin = () => {
             {/* Demo Credentials Display (ONLY HERE) */}
             <View style={styles.testCredsContainer}>
               <Text style={styles.testCredsText}>
-                Demo Credentials:
+                {t('auth.demo_credentials')}
               </Text>
               <Text style={styles.testCredsValues}>
-                Username: <Text style={{fontWeight: 'bold'}}>Harishj</Text>
+                {t('auth.username')}: <Text style={{fontWeight: 'bold'}}>Harishj</Text>
               </Text>
               <Text style={styles.testCredsValues}>
-                Password: <Text style={{fontWeight: 'bold'}}>Water@123</Text>
+                {t('auth.password')}: <Text style={{fontWeight: 'bold'}}>Water@123</Text>
               </Text>
             </View>
 
@@ -123,7 +130,7 @@ const AdminLogin = () => {
                   contentStyle={styles.buttonContent}
                   buttonColor={COLORS.primary}
                 >
-                  SIGN IN
+                  {t('auth.sign_in')}
                 </Button>
               )}
             </View>
@@ -140,6 +147,12 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  languageToggleWrapper: {
+    position: 'absolute',
+    top: Platform.OS === 'ios' ? 60 : 40,
+    left: 20,
+    zIndex: 100,
   },
   keyboardView: {
     width: '100%',

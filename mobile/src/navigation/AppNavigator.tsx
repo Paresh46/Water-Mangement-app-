@@ -4,6 +4,11 @@ import { AuthNavigator } from './AuthNavigator';
 import { DrawerNavigator } from './DrawerNavigator';
 import { DriverPlaceholderScreen } from '../screens/driver/DriverPlaceholderScreen';
 import DriverDataEntryForm from '../screens/driver/DriverDataEntryForm';
+import { LocalInvestorPortal } from '../screens/localInvestor/LocalInvestorPortal';
+import { DriverManagerScreen } from '../screens/localInvestor/DriverManagerScreen';
+import { OrderManagerScreen } from '../screens/localInvestor/OrderManagerScreen';
+import { LocalInvestorDriverManagersScreen } from '../screens/localInvestor/LocalInvestorDriverManagersScreen';
+import DriverManagerOrderEntryForm from '../screens/driverManager/DriverManagerOrderEntryForm';
 
 // Debug check for runtime resolution
 console.log('[Navigator] DriverEntry Resolved:', !!DriverDataEntryForm);
@@ -12,6 +17,8 @@ import { AddInvestorForm } from '../screens/investor/AddInvestorForm';
 import { AddCityForm } from '../screens/city/AddCityForm';
 import { InvestorDetailScreen } from '../screens/investor/InvestorDetailScreen';
 import { CredentialsScreen } from '../screens/credentials/CredentialsScreen';
+import { AddLocalInvestorForm } from '../screens/localInvestor/AddLocalInvestorForm';
+import { InvestorCredentialScreen } from '../screens/localInvestor/InvestorCredentialScreen';
 import { useAuthStore } from '../store/authStore';
 import { useDispatch } from 'react-redux';
 import { loadCities } from '../store/citySlice';
@@ -29,7 +36,7 @@ export const AppNavigator = () => {
 
   useEffect(() => {
     // Background data preparation if authenticated
-    if (authState === 'ADMIN' || authState === 'DRIVER') {
+    if (authState === 'ADMIN' || authState === 'DRIVER' || authState === 'LOCAL_INVESTOR') {
       dispatch(loadCities());
     }
   }, [authState]);
@@ -57,6 +64,8 @@ export const AppNavigator = () => {
             <Stack.Screen name="AddInvestor" component={AddInvestorForm as any} />
             <Stack.Screen name="AddCity" component={AddCityForm as any} />
             <Stack.Screen name="Credentials" component={CredentialsScreen as any} />
+            <Stack.Screen name="AddLocalInvestor" component={AddLocalInvestorForm as any} />
+            <Stack.Screen name="InvestorCredential" component={InvestorCredentialScreen as any} />
           </Stack.Group>
         </Stack.Group>
       )}
@@ -66,6 +75,23 @@ export const AppNavigator = () => {
         <Stack.Group>
           <Stack.Screen name="DriverPlaceholder" component={DriverPlaceholderScreen} />
           <Stack.Screen name="DriverEntry" component={DriverDataEntryForm as any} />
+        </Stack.Group>
+      )}
+
+      {/* CASE 4: LOCAL INVESTOR PORTAL */}
+      {authState === 'LOCAL_INVESTOR' && (
+        <Stack.Group>
+          <Stack.Screen name="LocalInvestorPortal" component={LocalInvestorPortal} />
+          <Stack.Screen name="DriverManager" component={DriverManagerScreen as any} />
+          <Stack.Screen name="OrderManager" component={OrderManagerScreen as any} />
+          <Stack.Screen name="LocalInvestorDriverManagers" component={LocalInvestorDriverManagersScreen as any} />
+        </Stack.Group>
+      )}
+
+      {/* CASE 5: DRIVER MANAGER PORTAL */}
+      {authState === 'DRIVER_MANAGER' && (
+        <Stack.Group>
+          <Stack.Screen name="DriverManagerPortal" component={DriverManagerOrderEntryForm as any} />
         </Stack.Group>
       )}
     </Stack.Navigator>

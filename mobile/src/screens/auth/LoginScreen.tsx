@@ -20,6 +20,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../../navigation/types';
 import { useAuthStore } from '../../store/authStore';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
+import { LanguageToggle } from '../../components/LanguageToggle';
 
 /**
  * 🚀 WORLD-CLASS LOGIN UI
@@ -28,6 +30,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 export const LoginScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
   const { signIn } = useAuthStore();
+  const { t } = useTranslation();
   
   // Logic State
   const [email, setEmail] = useState('');
@@ -41,7 +44,7 @@ export const LoginScreen = () => {
 
   const handleLogin = async () => {
     if (!email || !password) {
-      setSnackbar({ visible: true, message: 'Please enter your credentials' });
+      setSnackbar({ visible: true, message: t('auth.enter_credentials_error') });
       return;
     }
 
@@ -52,8 +55,8 @@ export const LoginScreen = () => {
       setSnackbar({ 
         visible: true, 
         message: err.message === 'Invalid login credentials' 
-          ? 'Access Denied: Invalid Credentials' 
-          : 'Connection Error'
+          ? t('auth.access_denied_error') 
+          : t('auth.connection_error')
       });
     } finally {
       setLoading(false);
@@ -67,6 +70,9 @@ export const LoginScreen = () => {
 
   return (
     <View style={styles.container}>
+      <View style={styles.languageToggleWrapper}>
+        <LanguageToggle />
+      </View>
       <StatusBar barStyle="light-content" />
       
       <ScrollView 
@@ -82,13 +88,13 @@ export const LoginScreen = () => {
             <View style={styles.logoContainer}>
               <MaterialCommunityIcons name="water-check" size={32} color="#6366F1" />
             </View>
-            <Text style={styles.mainTitle}>Water Management</Text>
-            <Text style={styles.mainSubtitle}>Secure access to your dashboard</Text>
+            <Text style={styles.mainTitle}>{t('auth.water_management')}</Text>
+            <Text style={styles.mainSubtitle}>{t('auth.secure_access_dashboard')}</Text>
           </View>
 
           {/* Login Card */}
           <View style={styles.card}>
-            <Text style={styles.helperText}>Use your assigned credentials</Text>
+            <Text style={styles.helperText}>{t('auth.use_assigned_credentials')}</Text>
 
             <View style={styles.form}>
               {/* Email Input */}
@@ -102,7 +108,7 @@ export const LoginScreen = () => {
                   color={focusedInput === 'email' ? '#6366F1' : '#94A3B8'} 
                 />
                 <PaperInput
-                  placeholder="Email Address"
+                  placeholder={t('auth.email_address')}
                   value={email}
                   onChangeText={setEmail}
                   mode="flat"
@@ -128,7 +134,7 @@ export const LoginScreen = () => {
                   color={focusedInput === 'pass' ? '#6366F1' : '#94A3B8'} 
                 />
                 <PaperInput
-                  placeholder="Secure Password"
+                  placeholder={t('auth.secure_password')}
                   value={password}
                   onChangeText={setPassword}
                   mode="flat"
@@ -163,7 +169,7 @@ export const LoginScreen = () => {
                 {loading ? (
                   <ActivityIndicator color="#FFF" size="small" />
                 ) : (
-                  <Text style={styles.buttonText}>Sign In</Text>
+                  <Text style={styles.buttonText}>{t('auth.sign_in')}</Text>
                 )}
               </Pressable>
             </View>
@@ -173,8 +179,24 @@ export const LoginScreen = () => {
               style={styles.demoLink}
               onPress={handleDemoFill}
             >
-              <Text style={styles.demoLinkText}>Use Demo Credentials</Text>
+              <Text style={styles.demoLinkText}>{t('auth.use_demo_credentials')}</Text>
             </TouchableOpacity>
+
+            {/* Local Investor Hint */}
+            <View style={styles.liHint}>
+              <MaterialCommunityIcons name="account-tie" size={14} color="#F59E0B" />
+              <Text style={styles.liHintText}>
+                {t('auth.li_hint', { id: 'LI_XXXX_XXXX' })}
+              </Text>
+            </View>
+
+            {/* Driver Manager Hint */}
+            <View style={[styles.liHint, { marginTop: 8, backgroundColor: '#8B5CF620', borderColor: '#8B5CF630' }]}>
+              <MaterialCommunityIcons name="clipboard-account" size={14} color="#8B5CF6" />
+              <Text style={[styles.liHintText, { color: '#C4B5FD' }]}>
+                {t('auth.dm_hint')}
+              </Text>
+            </View>
           </View>
 
           {/* Footer Navigation */}
@@ -183,7 +205,7 @@ export const LoginScreen = () => {
               style={styles.switchButton}
               onPress={() => navigation.navigate('DriverLogin')}
             >
-              <Text style={styles.switchText}>Need Driver Access?</Text>
+              <Text style={styles.switchText}>{t('auth.need_driver_access')}</Text>
               <MaterialCommunityIcons name="arrow-right" size={16} color="#6366F1" />
             </TouchableOpacity>
             
@@ -191,7 +213,7 @@ export const LoginScreen = () => {
               style={styles.backButton}
               onPress={() => navigation.navigate('GatewaySelector' as any)}
             >
-              <Text style={styles.backText}>Return to Portal Selection</Text>
+              <Text style={styles.backText}>{t('auth.return_to_portal')}</Text>
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
@@ -213,6 +235,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#020617",
+  },
+  languageToggleWrapper: {
+    position: 'absolute',
+    top: Platform.OS === 'ios' ? 60 : 40,
+    left: 20,
+    zIndex: 100,
   },
   scrollContent: {
     flexGrow: 1,
@@ -352,5 +380,21 @@ const styles = StyleSheet.create({
   snackbar: {
     backgroundColor: "#1E293B",
     borderRadius: 12,
+  },
+  liHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 20,
+    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.2)',
+  },
+  liHintText: {
+    color: 'rgba(255, 255, 255, 0.7)',
+    fontSize: 11,
   },
 });

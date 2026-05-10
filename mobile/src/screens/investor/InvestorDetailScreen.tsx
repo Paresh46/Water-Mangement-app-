@@ -9,6 +9,7 @@ import { ChevronLeft, Phone, MapPin, Truck, Calendar, ShieldCheck, Mail, CreditC
 import { GlassView } from '../../components/GlassView';
 import { Avatar, Badge, Button, Divider } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useTranslation } from 'react-i18next';
 
 const { width } = Dimensions.get('window');
 
@@ -16,6 +17,7 @@ export const InvestorDetailScreen = () => {
   const route = useRoute<any>();
   const navigation = useNavigation<any>();
   const dispatch = useDispatch<AppDispatch>();
+  const { t } = useTranslation();
   const { investorId } = route.params;
 
   const { selectedInvestor: investor, detailLoading: loading, detailError: error } = useSelector(
@@ -40,7 +42,7 @@ export const InvestorDetailScreen = () => {
     return (
       <View style={styles.centerContainer}>
         <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>Loading Secure Profile...</Text>
+        <Text style={styles.loadingText}>{t('investor.loading_secure_profile')}</Text>
       </View>
     );
   }
@@ -49,10 +51,10 @@ export const InvestorDetailScreen = () => {
     return (
       <View style={styles.centerContainer}>
         <AlertCircle size={48} color={COLORS.error} />
-        <Text style={styles.errorTitle}>ACCESS ERROR</Text>
-        <Text style={styles.errorText}>{error || 'Investor profile not found in system.'}</Text>
+        <Text style={styles.errorTitle}>{t('investor.access_error')}</Text>
+        <Text style={styles.errorText}>{error || t('investor.profile_not_found')}</Text>
         <Button mode="contained" onPress={handleBack} style={styles.backBtn}>
-          Return to Network
+          {t('investor.return_to_network')}
         </Button>
       </View>
     );
@@ -66,7 +68,7 @@ export const InvestorDetailScreen = () => {
           <TouchableOpacity onPress={handleBack} style={styles.iconBtn}>
             <ChevronLeft color="#FFF" size={24} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Partner Profile</Text>
+          <Text style={styles.headerTitle}>{t('investor.partner_profile')}</Text>
           <View style={{ width: 40 }} />
         </View>
 
@@ -84,7 +86,7 @@ export const InvestorDetailScreen = () => {
           <View style={styles.badgeRow}>
             <View style={[styles.statusBadge, { backgroundColor: investor.status === 'Active' ? COLORS.success + '20' : COLORS.error + '20' }]}>
               <Text style={[styles.statusBadgeText, { color: investor.status === 'Active' ? COLORS.success : COLORS.error }]}>
-                {investor.status} Partner
+                {t('investor.partner_status', { status: investor.status === 'Active' ? t('investor.status_active') : t('investor.status_inactive') })}
               </Text>
             </View>
           </View>
@@ -96,25 +98,25 @@ export const InvestorDetailScreen = () => {
         <View style={styles.infoGrid}>
           <View style={styles.infoCard}>
             <Phone size={20} color={COLORS.primary} />
-            <Text style={styles.infoLabel}>Mobile Number</Text>
+            <Text style={styles.infoLabel}>{t('investor.mobile_number')}</Text>
             <Text style={styles.infoValue}>{investor.mobile}</Text>
           </View>
           
           <View style={styles.infoCard}>
             <MapPin size={20} color={COLORS.primary} />
-            <Text style={styles.infoLabel}>City / Region</Text>
+            <Text style={styles.infoLabel}>{t('investor.city_region')}</Text>
             <Text style={styles.infoValue}>{investor.city}</Text>
           </View>
 
           <View style={styles.infoCard}>
             <Truck size={20} color={COLORS.primary} />
-            <Text style={styles.infoLabel}>Vehicle Assigned</Text>
-            <Text style={styles.infoValue}>{investor.vehicle || 'N/A'}</Text>
+            <Text style={styles.infoLabel}>{t('investor.vehicle_assigned')}</Text>
+            <Text style={styles.infoValue}>{investor.vehicle || t('investor.na')}</Text>
           </View>
 
           <View style={styles.infoCard}>
             <Calendar size={20} color={COLORS.primary} />
-            <Text style={styles.infoLabel}>Onboarded On</Text>
+            <Text style={styles.infoLabel}>{t('investor.onboarded_on')}</Text>
             <Text style={styles.infoValue}>
               {new Date(investor.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
             </Text>
@@ -122,14 +124,14 @@ export const InvestorDetailScreen = () => {
         </View>
 
         {/* SECURE DATA SECTION */}
-        <Text style={styles.sectionTitle}>Identification & Legal</Text>
+        <Text style={styles.sectionTitle}>{t('investor.identification_legal')}</Text>
         <GlassView intensity={10} style={styles.legalCard}>
           <View style={styles.legalRow}>
             <View style={styles.legalIcon}>
               <CreditCard size={18} color={COLORS.primary} />
             </View>
             <View style={styles.legalContent}>
-              <Text style={styles.legalLabel}>Aadhaar Card (Verified)</Text>
+              <Text style={styles.legalLabel}>{t('investor.aadhaar_verified')}</Text>
               <Text style={styles.legalValue}>{maskAadhaar(investor.aadhaarNumber || '')}</Text>
             </View>
             <ShieldCheck size={20} color={COLORS.success} />
@@ -142,20 +144,20 @@ export const InvestorDetailScreen = () => {
               <Mail size={18} color={COLORS.primary} />
             </View>
             <View style={styles.legalContent}>
-              <Text style={styles.legalLabel}>Official Email</Text>
+              <Text style={styles.legalLabel}>{t('investor.official_email')}</Text>
               <Text style={styles.legalValue}>{investor.email || 'not_provided@system.com'}</Text>
             </View>
           </View>
         </GlassView>
 
         {/* DOCUMENT PREVIEW */}
-        <Text style={styles.sectionTitle}>Digital Documents</Text>
+        <Text style={styles.sectionTitle}>{t('investor.digital_documents')}</Text>
         <View style={styles.docGrid}>
           <TouchableOpacity style={styles.docCard}>
             <View style={styles.docIcon}>
               <Image source={{ uri: 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?w=200' }} style={styles.docImage} />
             </View>
-            <Text style={styles.docLabel}>User Photo</Text>
+            <Text style={styles.docLabel}>{t('investor.user_photo')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.docCard}>
@@ -164,7 +166,7 @@ export const InvestorDetailScreen = () => {
                 <CreditCard size={24} color={COLORS.textLight} />
               </LinearGradient>
             </View>
-            <Text style={styles.docLabel}>Aadhaar Front</Text>
+            <Text style={styles.docLabel}>{t('investor.aadhaar_front')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.docCard}>
@@ -173,7 +175,7 @@ export const InvestorDetailScreen = () => {
                 <CreditCard size={24} color={COLORS.textLight} />
               </LinearGradient>
             </View>
-            <Text style={styles.docLabel}>Aadhaar Back</Text>
+            <Text style={styles.docLabel}>{t('investor.aadhaar_back')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -185,7 +187,7 @@ export const InvestorDetailScreen = () => {
             onPress={() => navigation.navigate('Credentials', { investorId: investor.id, investorName: investor.name })}
             style={styles.actionBtn}
           >
-            Manage Credentials
+            {t('investor.manage_credentials')}
           </Button>
         </View>
       </ScrollView>

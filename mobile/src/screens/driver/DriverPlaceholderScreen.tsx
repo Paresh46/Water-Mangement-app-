@@ -5,7 +5,9 @@ import {
   StyleSheet, 
   TouchableOpacity, 
   ScrollView, 
-  Dimensions 
+  Dimensions,
+  Platform,
+  Alert,
 } from 'react-native';
 import { COLORS, BORDER_RADIUS, SHADOWS } from '../../constants/theme';
 import { 
@@ -14,23 +16,42 @@ import {
   PlusCircle, 
   Download, 
   ArrowRight,
-  ShieldCheck
+  ShieldCheck,
+  FileEdit
 } from 'lucide-react-native';
 import { useAuthStore } from '../../store/authStore';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { exportService } from '../../services/exportService';
 import { GlassView } from '../../components/GlassView';
+import { useTranslation } from 'react-i18next';
 
 const { width } = Dimensions.get('window');
 
 export const DriverPlaceholderScreen = () => {
   const { user } = useAuthStore();
   const navigation = useNavigation<any>();
+  const { t } = useTranslation();
 
   const handleLogout = async () => {
-    console.log('[Logout] Driver Revoking Session...');
-    await useAuthStore.getState().signOut();
+    const performSignOut = async () => {
+      try {
+        await useAuthStore.getState().signOut();
+      } catch (e) {
+        console.error('[DriverScreen] signOut failed:', e);
+      }
+    };
+
+    if (Platform.OS === 'web') {
+      if (window.confirm(t('driver.sign_out_return'))) {
+        await performSignOut();
+      }
+    } else {
+      Alert.alert(t('driver.sign_out'), t('driver.sign_out_confirm'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('driver.sign_out'), style: 'destructive', onPress: performSignOut },
+      ]);
+    }
   };
 
   const handleExport = async () => {
@@ -49,17 +70,17 @@ export const DriverPlaceholderScreen = () => {
           <Text style={styles.avatarText}>{user?.name?.charAt(0) || 'D'}</Text>
         </View>
         <View style={styles.welcomeInfo}>
-          <Text style={styles.welcomeLabel}>Welcome Back,</Text>
-          <Text style={styles.driverName}>{user?.driver_name || 'Tanker Driver'}</Text>
+          <Text style={styles.welcomeLabel}>{t('driver.welcome_back')}</Text>
+          <Text style={styles.driverName}>{user?.driver_name || t('driver.tanker_driver')}</Text>
           <View style={styles.statusBadge}>
             <View style={styles.pulseDot} />
-            <Text style={styles.statusText}>LIVE SESSION</Text>
+            <Text style={styles.statusText}>{t('driver.live_session')}</Text>
           </View>
         </View>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Text style={styles.sectionTitle}>Daily Operations</Text>
+        <Text style={styles.sectionTitle}>{t('driver.daily_operations')}</Text>
         
         {/* ➕ NEW ENTRY CARD */}
         <TouchableOpacity 
@@ -72,8 +93,8 @@ export const DriverPlaceholderScreen = () => {
               <PlusCircle size={32} color="#3b82f6" />
             </View>
             <View style={styles.cardInfo}>
-              <Text style={styles.cardTitle}>New Entry</Text>
-              <Text style={styles.cardSub}>Log water delivery & collection</Text>
+              <Text style={styles.cardTitle}>{t('driver.new_entry')}</Text>
+              <Text style={styles.cardSub}>{t('driver.log_delivery_collection')}</Text>
             </View>
             <ArrowRight size={24} color="rgba(255,255,255,0.3)" />
           </GlassView>
@@ -90,8 +111,8 @@ export const DriverPlaceholderScreen = () => {
               <Download size={32} color="#10b981" />
             </View>
             <View style={styles.cardInfo}>
-              <Text style={styles.cardTitle}>Export My Logs</Text>
-              <Text style={styles.cardSub}>Generate personal Excel report</Text>
+              <Text style={styles.cardTitle}>{t('driver.export_my_logs')}</Text>
+              <Text style={styles.cardSub}>{t('driver.generate_excel_report')}</Text>
             </View>
             <ArrowRight size={24} color="rgba(255,255,255,0.3)" />
           </GlassView>
@@ -100,13 +121,13 @@ export const DriverPlaceholderScreen = () => {
         {/* 🛡️ SECURITY CARD */}
         <GlassView intensity={5} style={styles.securityBanner}>
           <ShieldCheck size={16} color="rgba(255,255,255,0.4)" />
-          <Text style={styles.securityText}>Secure Enterprise Gateway Active</Text>
+          <Text style={styles.securityText}>{t('driver.secure_enterprise_gateway')}</Text>
         </GlassView>
 
         {/* 🚪 LOGOUT BUTTON */}
         <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
           <LogOut size={20} color="#FFF" />
-          <Text style={styles.logoutText}>Sign Out</Text>
+          <Text style={styles.logoutText}>{t('driver.sign_out')}</Text>
         </TouchableOpacity>
       </ScrollView>
     </View>

@@ -52,10 +52,24 @@ class CityService {
 
   /**
    * 🔄 REALTIME SUBSCRIPTION
+   *
+   * Uses a timestamped channel name on every call to guarantee a fresh
+   * channel instance. Supabase reuses channels by name — if the same name
+   * is used after subscribe() the SDK throws. Callers must call
+   * supabase.removeChannel(channel) in their useEffect cleanup.
    */
   subscribeToLocations(onUpdate: () => void) {
+    // Remove any lingering channel with the base name to avoid ghost listeners
+    const existingChannels = supabase.getChannels();
+    existingChannels.forEach(ch => {
+      if (ch.topic.includes('location-live-sync')) {
+        supabase.removeChannel(ch);
+      }
+    });
+
+    const channelName = `location-live-sync-${Date.now()}`;
     return supabase
-      .channel('location-live-sync')
+      .channel(channelName)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'cities' }, onUpdate)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'city_hubs' }, onUpdate)
       .subscribe();

@@ -14,6 +14,12 @@ import { store } from './src/store/reduxStore';
 import { useAuthStore } from './src/store/authStore';
 import { LinearGradient } from 'expo-linear-gradient';
 
+import './src/config/i18n';
+import { I18nextProvider } from 'react-i18next';
+import i18n from './src/config/i18n';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { LanguageSelectionScreen } from './src/screens/auth/LanguageSelectionScreen';
+
 const theme = {
   ...MD3LightTheme,
   roundness: 3,
@@ -35,9 +41,17 @@ const theme = {
  */
 function AuthController() {
   const { authState, initialize, user } = useAuthStore();
+  const [isLanguageSelected, setIsLanguageSelected] = React.useState<boolean | null>(null);
 
   useEffect(() => {
     console.log("[AuthGate] Initializing System...");
+    
+    const checkLanguage = async () => {
+      const selected = await AsyncStorage.getItem('has-selected-language');
+      setIsLanguageSelected(selected === 'true');
+    };
+
+    checkLanguage();
     
     const timer = setTimeout(() => {
       if (useAuthStore.getState().authState === 'LOADING') {
@@ -57,7 +71,7 @@ function AuthController() {
   }, []);
 
   // 🛡️ 1. LOADING GATE (Absolute Priority)
-  if (authState === 'LOADING') {
+  if (authState === 'LOADING' || isLanguageSelected === null) {
     return (
       <View style={styles.splashContainer}>
         <LinearGradient colors={['#020617', '#0F172A']} style={StyleSheet.absoluteFill} />
@@ -70,7 +84,12 @@ function AuthController() {
     );
   }
 
-  // 🛡️ 2. AUTHENTICATION GATE
+  // 🛡️ 2. LANGUAGE SELECTION GATE
+  if (!isLanguageSelected) {
+    return <LanguageSelectionScreen onComplete={() => setIsLanguageSelected(true)} />;
+  }
+
+  // 🛡️ 3. AUTHENTICATION GATE
   // If we're here, loading is false. Now we delegate to the Navigator
   // which handles the switch between AuthStack and AppStack.
   return (
@@ -84,15 +103,17 @@ function AuthController() {
 export default function App() {
   return (
     <Provider store={store}>
-      <ErrorBoundary>
-        <GestureHandlerRootView style={{ flex: 1 }}>
-          <SafeAreaProvider>
-            <PaperProvider theme={theme}>
-              <AuthController />
-            </PaperProvider>
-          </SafeAreaProvider>
-        </GestureHandlerRootView>
-      </ErrorBoundary>
+      <I18nextProvider i18n={i18n}>
+        <ErrorBoundary>
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            <SafeAreaProvider>
+              <PaperProvider theme={theme}>
+                <AuthController />
+              </PaperProvider>
+            </SafeAreaProvider>
+          </GestureHandlerRootView>
+        </ErrorBoundary>
+      </I18nextProvider>
     </Provider>
   );
 }

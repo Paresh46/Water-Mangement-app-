@@ -5,18 +5,29 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 interface User {
   email: string;
   id?: string;
-  role?: 'admin' | 'driver';
+  role?: 'admin' | 'driver' | 'local_investor' | 'driver_manager';
   driver_id?: string;
   driver_name?: string;
+  name?: string;
+}
+
+interface LocalInvestorData {
+  id: string;
+  full_name: string;
+  login_id: string;
+  city: string;
+  mobile: string;
 }
 
 interface AuthState {
   user: User | null;
   session: any | null;
-  role: 'admin' | 'driver' | null;
+  role: 'admin' | 'driver' | 'local_investor' | 'driver_manager' | null;
   loading: boolean;
   isDemoUser: boolean;
-  authState: 'LOADING' | 'UNAUTHENTICATED' | 'ADMIN' | 'DRIVER';
+  localInvestorData: LocalInvestorData | null;
+  driverManagerData: any | null;
+  authState: 'LOADING' | 'UNAUTHENTICATED' | 'ADMIN' | 'DRIVER' | 'LOCAL_INVESTOR' | 'DRIVER_MANAGER';
   setSession: (session: any) => void;
   setUser: (user: User | null) => void;
   signIn: (email: string, password: string) => Promise<void>;
@@ -43,6 +54,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   role: null,
   loading: true,
   isDemoUser: false,
+  localInvestorData: null,
+  driverManagerData: null,
   authState: 'LOADING',
 
   setSession: (session) => set({ session }),
@@ -77,6 +90,84 @@ export const useAuthStore = create<AuthState>((set) => ({
       return;
     }
 
+    // 2. Check Local Investor credentials (login_id as email field, password_plain)
+    //    Trim both fields to prevent whitespace mismatches (common copy-paste issue)
+    const trimmedEmail = email.trim();
+    const trimmedPassword = password.trim();
+
+    console.log(`[AuthEngine] 🔍 Checking Local Investor → login_id: "${trimmedEmail}"`);
+
+    const { data: liData, error: liError } = await supabase
+      .from('local_investors')
+      .select('*')
+      .eq('login_id', trimmedEmail)
+      .eq('password_plain', trimmedPassword)
+      .eq('status', 'Active')
+      .maybeSingle(); // maybeSingle() returns null (not 406) when no rows match
+
+    if (liError) {
+      console.warn('[AuthEngine] Local Investor query error:', liError.message);
+    }
+    console.log(`[AuthEngine] Local Investor match: ${liData ? '✅ FOUND' : '❌ NOT FOUND'}`);
+
+    if (liData) {
+      const userObj: User = {
+        email: liData.email || liData.login_id,
+        id: liData.id,
+        role: 'local_investor',
+        name: liData.full_name,
+      };
+      const liRecord: LocalInvestorData = {
+        id: liData.id,
+        full_name: liData.full_name,
+        login_id: liData.login_id,
+        city: liData.city,
+        mobile: liData.mobile,
+      };
+      await AsyncStorage.setItem('local_investor_session', JSON.stringify({ user: userObj, liData: liRecord }));
+      set({ 
+        user: userObj, 
+        role: 'local_investor', 
+        isDemoUser: false,
+        localInvestorData: liRecord,
+        loading: false,
+        authState: 'LOCAL_INVESTOR'
+      });
+      return;
+    }
+
+    // 1.5. Lookup in driver_managers table (Multi-tenant hierarchy)
+    const { data: dmData, error: dmError } = await supabase
+      .from('driver_managers')
+      .select('*')
+      .eq('login_id', email)
+      .eq('password_plain', password)
+      .single();
+
+    if (dmData && !dmError) {
+      if (dmData.status !== 'Active') {
+        throw new Error('This Driver Manager account is inactive. Contact your Local Investor.');
+      }
+      
+      const userObj: User = { 
+        email: dmData.login_id, 
+        id: dmData.id, 
+        role: 'driver_manager', 
+        name: dmData.name 
+      };
+      
+      await AsyncStorage.setItem('driver_manager_session', JSON.stringify({ user: userObj, dmData }));
+      set({ 
+        user: userObj, 
+        role: 'driver_manager', 
+        isDemoUser: false,
+        driverManagerData: dmData,
+        loading: false,
+        authState: 'DRIVER_MANAGER'
+      });
+      return;
+    }
+
     // 2. Real Supabase Login
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
@@ -107,22 +198,31 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   signOut: async () => {
-    set({ loading: true });
-    await supabase.auth.signOut();
-    await AsyncStorage.removeItem('demo_user');
-    set({ 
-      user: null, 
-      session: null, 
-      role: null, 
-      isDemoUser: false, 
-      loading: false,
-      authState: 'UNAUTHENTICATED'
-    });
+    try {
+      set({ loading: true });
+      // Sign out from Supabase (safe to call even if demo user)
+      await supabase.auth.signOut().catch(() => {});
+      // Wipe ALL persisted auth keys atomically
+      await AsyncStorage.multiRemove(['demo_user', 'local_investor_session', 'driver_manager_session', 'supabase.auth.token', 'sb-auth-token']);
+    } catch (e) {
+      console.error('[AuthStore] signOut error:', e);
+    } finally {
+      set({
+        user: null,
+        session: null,
+        role: null,
+        isDemoUser: false,
+        localInvestorData: null,
+        driverManagerData: null,
+        loading: false,
+        authState: 'UNAUTHENTICATED',
+      });
+    }
   },
 
   clearAuth: async () => {
-    const { signOut } = useAuthStore.getState();
-    await signOut();
+    // Delegates directly to signOut — no indirection through getState
+    await useAuthStore.getState().signOut();
   },
 
   setAuth: async (token, user) => {
@@ -149,6 +249,38 @@ export const useAuthStore = create<AuthState>((set) => ({
           authState: nextState as any
         });
         console.log(`[AuthEngine] Initialized as Demo: ${nextState}`);
+        return;
+      }
+
+      // Check for Local Investor Session
+      const savedLI = await AsyncStorage.getItem('local_investor_session');
+      if (savedLI) {
+        const { user: userObj, liData } = JSON.parse(savedLI);
+        set({
+          user: userObj,
+          role: 'local_investor',
+          isDemoUser: false,
+          localInvestorData: liData,
+          loading: false,
+          authState: 'LOCAL_INVESTOR',
+        });
+        console.log(`[AuthEngine] Initialized as Local Investor: ${liData.login_id}`);
+        return;
+      }
+
+      // Check for Driver Manager Session
+      const savedDM = await AsyncStorage.getItem('driver_manager_session');
+      if (savedDM) {
+        const { user: userObj, dmData } = JSON.parse(savedDM);
+        set({
+          user: userObj,
+          role: 'driver_manager',
+          isDemoUser: false,
+          driverManagerData: dmData,
+          loading: false,
+          authState: 'DRIVER_MANAGER',
+        });
+        console.log(`[AuthEngine] Initialized as Driver Manager: ${dmData.login_id}`);
         return;
       }
 

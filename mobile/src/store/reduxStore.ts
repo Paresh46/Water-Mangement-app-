@@ -2,6 +2,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import investorReducer from './investorSlice';
 import uiReducer from './uiSlice';
 import cityReducer from './citySlice';
+import localInvestorReducer from './localInvestorSlice';
 
 /**
  * 🏛️ CENTRAL REDUX ARCHITECTURE
@@ -13,6 +14,7 @@ export const store = configureStore({
     investors: investorReducer,
     ui: uiReducer,
     cities: cityReducer,
+    localInvestors: localInvestorReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({

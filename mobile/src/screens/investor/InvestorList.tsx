@@ -10,12 +10,14 @@ import { useDispatch, useSelector } from 'react-redux';
 import { RootState, AppDispatch } from '../../store/reduxStore';
 import { fetchInvestors, deleteInvestor } from '../../store/investorSlice';
 import { useAuthStore } from '../../store/authStore';
+import { useTranslation } from 'react-i18next';
 import type { Investor } from '../../store/investorStore';
 
 export const InvestorList = () => {
   const navigation = useNavigation<any>();
   const dispatch = useDispatch<AppDispatch>();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   
   // Safe calculation for floating navbar overlap
   let tabBarHeight = 0;
@@ -48,28 +50,28 @@ export const InvestorList = () => {
         await dispatch(deleteInvestor(id)).unwrap();
         console.log(`[InvestorAdmin] Purge Successful for: ${name}`);
         if (Platform.OS !== 'web') {
-          Alert.alert('Success', 'Partner removed from network');
+          Alert.alert(t('common.success'), t('investor.partner_removed'));
         }
       } catch (error) {
         console.error('[InvestorAdmin] Purge Failed:', error);
-        Alert.alert('System Error', 'Database synchronization failed');
+        Alert.alert(t('common.error'), t('investor.database_sync_failed'));
       }
     };
 
     if (Platform.OS === 'web') {
-      if (window.confirm(`🚨 PERMANENT PURGE\n\nAre you sure you want to delete ${name} from the distribution network? This action cannot be undone.`)) {
+      if (window.confirm(`${t('city.permanent_purge')}\n\n${t('investor.delete_city_confirm', { name })}`)) {
         executePurge();
       }
       return;
     }
 
     Alert.alert(
-      '🚨 PERMANENT PURGE',
-      `Delete ${name} permanently? This action will be purged from both memory and storage.`,
+      t('city.permanent_purge'),
+      t('investor.delete_city_confirm', { name }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         { 
-          text: 'DELETE', 
+          text: t('common.delete'), 
           style: 'destructive', 
           onPress: executePurge
         }
@@ -107,7 +109,7 @@ export const InvestorList = () => {
         <View style={styles.headerActions}>
           <View style={[styles.statusBadge, { backgroundColor: item.status === 'Active' ? COLORS.success + '15' : item.status === 'Pending' ? COLORS.accent + '15' : COLORS.error + '15' }]}>
             <Text style={[styles.statusBadgeText, { color: item.status === 'Active' ? COLORS.success : item.status === 'Pending' ? COLORS.accent : COLORS.error }]}>
-              {item.status}
+              {item.status === 'Active' ? t('investor.status_active') : item.status === 'Pending' ? t('investor.status_pending') : t('investor.status_inactive')}
             </Text>
           </View>
           {isAdmin && (
@@ -147,7 +149,7 @@ export const InvestorList = () => {
           }}
         >
           <ShieldCheck size={16} color={COLORS.primary} style={{ marginRight: 6 }} />
-          <Text style={styles.outlineButtonText}>Credentials</Text>
+          <Text style={styles.outlineButtonText}>{t('investor.credentials')}</Text>
         </TouchableOpacity>
         <TouchableOpacity 
           style={styles.primaryButton}
@@ -156,7 +158,7 @@ export const InvestorList = () => {
             navigation.navigate('InvestorDetail', { investorId: item._id || item.id });
           }}
         >
-          <Text style={styles.primaryButtonText}>View Detail</Text>
+          <Text style={styles.primaryButtonText}>{t('investor.view_detail')}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -165,14 +167,14 @@ export const InvestorList = () => {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Investor Network</Text>
-        <Text style={styles.headerSubtitle}>Directory of verified water distribution partners</Text>
+        <Text style={styles.headerTitle}>{t('investor.investor_network')}</Text>
+        <Text style={styles.headerSubtitle}>{t('investor.directory_of_verified_partners')}</Text>
         
         <View style={styles.searchRow}>
           <View style={styles.searchBox}>
             <Search size={18} color={COLORS.textLight} />
             <TextInput
-              placeholder="Search by name or mobile..."
+              placeholder={t('investor.search_placeholder')}
               value={searchQuery}
               onChangeText={setSearchQuery}
               style={styles.searchInput}
@@ -205,7 +207,7 @@ export const InvestorList = () => {
       {loading && (
         <View style={styles.loadingOverlay}>
           <ActivityIndicator animating={true} color={COLORS.primary} size="large" />
-          <Text style={styles.loadingText}>Syncing Investor Network...</Text>
+          <Text style={styles.loadingText}>{t('investor.syncing_investor_network')}</Text>
         </View>
       )}
 
@@ -231,7 +233,7 @@ export const InvestorList = () => {
           !loading ? (
             <View style={styles.emptyContainer}>
               <User size={48} color={COLORS.textLight} strokeWidth={1} />
-              <Text style={styles.emptyText}>No partners found in database</Text>
+              <Text style={styles.emptyText}>{t('investor.no_partners_found')}</Text>
             </View>
           ) : null
         }
@@ -239,7 +241,7 @@ export const InvestorList = () => {
 
       <FAB
         icon="plus"
-        label="Onboard New"
+        label={t('investor.onboard_new')}
         style={[
           styles.fab, 
           { bottom: tabBarHeight + 16 + insets.bottom }

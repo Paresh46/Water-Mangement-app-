@@ -7,6 +7,14 @@ export type RootStackParamList = {
   AddInvestor: { cityId?: string } | undefined;
   AddCity: undefined;
   Credentials: { investorId: string; loginId: string; password?: string };
+  // Local Investor Module
+  AddLocalInvestor: undefined;
+  LocalInvestorPortal: undefined;
+  DriverManager: { investorId: string; investorName: string };
+  OrderManager: undefined;
+  LocalInvestorDriverManagers: undefined;
+  DriverManagerPortal: undefined;
+  InvestorCredential: { investorId: string };
 };
 
 export type AuthStackParamList = {
@@ -28,6 +36,7 @@ export type MainTabParamList = {
   Dashboard: undefined;
   Cities: undefined;
   Investors: undefined;
+  LocalInvestors: undefined;
   Reports: undefined;
   Profile: undefined;
   DriverLogs: undefined;

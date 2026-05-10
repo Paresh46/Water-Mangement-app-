@@ -23,6 +23,8 @@ import {
 import { useAuthStore } from '../../store/authStore';
 import { supabase } from '../../config/supabase';
 import { format, startOfDay, subDays, isSameDay } from 'date-fns';
+import { useTranslation } from 'react-i18next';
+import { LanguageToggle } from '../../components/LanguageToggle';
 
 const { width } = Dimensions.get('window');
 
@@ -42,6 +44,7 @@ const THEME = {
 
 export const AnalyticsDashboard = () => {
   const { user } = useAuthStore();
+  const { t } = useTranslation();
   const isAdmin = user?.role === 'admin' || user?.role === 'Super Admin' || user?.role === 'Admin';
   
   const [loading, setLoading] = useState(true);
@@ -133,7 +136,7 @@ export const AnalyticsDashboard = () => {
     return (
       <View style={[styles.container, styles.center]}>
         <ActivityIndicator color={THEME.primary} size="large" />
-        <Text style={styles.loadingText}>Syncing Global Analytics...</Text>
+        <Text style={styles.loadingText}>{t('analytics.syncing_global_analytics')}</Text>
       </View>
     );
   }
@@ -145,13 +148,20 @@ export const AnalyticsDashboard = () => {
         {/* 👑 HEADER & ROLE INFO */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.title}>{isAdmin ? 'Enterprise Insight' : 'My Performance'}</Text>
+            <Text style={styles.title}>{isAdmin ? t('analytics.enterprise_insight') : t('analytics.my_performance')}</Text>
             <Text style={styles.subtitle}>
-              {isAdmin ? `Monitoring ${drivers.length} active operators` : 'Personalized daily analytics'}
+              {isAdmin 
+                ? t('analytics.monitoring_active_operators', { count: drivers.length }) 
+                : t('analytics.personalized_daily_analytics')}
             </Text>
           </View>
-          <View style={styles.roleBadge}>
-            <Text style={styles.roleText}>{isAdmin ? 'ADMIN' : 'OPERATOR'}</Text>
+          <View style={styles.headerRight}>
+            <View style={styles.roleBadge}>
+              <Text style={styles.roleText}>{isAdmin ? t('common.admin') : t('common.operator')}</Text>
+            </View>
+            <View style={{ marginLeft: 12 }}>
+              <LanguageToggle />
+            </View>
           </View>
         </View>
 
@@ -162,7 +172,7 @@ export const AnalyticsDashboard = () => {
               onPress={() => setSelectedDriver('ALL')}
               style={[styles.filterTag, selectedDriver === 'ALL' && styles.activeTag]}
             >
-              <Text style={[styles.tagText, selectedDriver === 'ALL' && styles.activeTagText]}>All Drivers</Text>
+              <Text style={[styles.tagText, selectedDriver === 'ALL' && styles.activeTagText]}>{t('analytics.all_drivers')}</Text>
             </TouchableOpacity>
             {drivers.map(d => (
               <TouchableOpacity 
@@ -180,32 +190,32 @@ export const AnalyticsDashboard = () => {
         {/* 📊 KEY PERFORMANCE INDICATORS */}
         <View style={styles.statsGrid}>
           <StatCard 
-            title="Total Water" 
+            title={t('dashboard.total_volume')} 
             value={`${totalWater.toLocaleString()}L`} 
             icon={Droplets} 
             color="#38BDF8" 
-            subtext="Net volume distributed"
+            subtext={t('analytics.net_volume_distributed')}
           />
           <StatCard 
-            title="Total Revenue" 
+            title={t('dashboard.total_revenue')} 
             value={`₹${totalCash.toLocaleString()}`} 
             icon={Banknote} 
             color={THEME.secondary} 
-            subtext="Gross cash collection"
+            subtext={t('analytics.gross_cash_collection')}
           />
           <StatCard 
             title="Total Trips" 
             value={totalTrips} 
             icon={Truck} 
             color={THEME.primary} 
-            subtext="Successful deliveries"
+            subtext={t('analytics.successful_deliveries')}
           />
         </View>
 
         {/* 📅 DAILY PERFORMANCE TRENDS */}
         <View style={styles.sectionHeader}>
           <TrendingUp size={18} color={THEME.primary} />
-          <Text style={styles.sectionTitle}>7-DAY DISTRIBUTION TREND</Text>
+          <Text style={styles.sectionTitle}>{t('analytics.seven_day_trend')}</Text>
         </View>
 
         <View style={styles.chartContainer}>
@@ -227,7 +237,7 @@ export const AnalyticsDashboard = () => {
         {/* 🏙️ RECENT HUB LOGS */}
         <View style={styles.sectionHeader}>
           <Calendar size={18} color={THEME.primary} />
-          <Text style={styles.sectionTitle}>RECENT CLOUD SYNCED LOGS</Text>
+          <Text style={styles.sectionTitle}>{t('analytics.recent_cloud_synced_logs')}</Text>
         </View>
 
         {visibleLogs.slice(0, 5).map((log, i) => (
@@ -246,7 +256,7 @@ export const AnalyticsDashboard = () => {
         {visibleLogs.length === 0 && (
           <View style={styles.emptyBox}>
             <BarChart3 size={48} color={THEME.border} />
-            <Text style={styles.emptyText}>No data available for this selection yet</Text>
+            <Text style={styles.emptyText}>{t('analytics.no_data_available')}</Text>
           </View>
         )}
 
@@ -263,6 +273,10 @@ const styles = StyleSheet.create({
   title: { fontSize: 26, fontWeight: '900', color: THEME.textMain, letterSpacing: -0.5 },
   subtitle: { fontSize: 13, color: THEME.textSecondary, fontWeight: '500', marginTop: 2 },
   roleBadge: { backgroundColor: THEME.accent, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: THEME.primary },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   roleText: { color: THEME.primary, fontSize: 10, fontWeight: '900', letterSpacing: 1 },
   loadingText: { marginTop: 16, color: THEME.textSecondary, fontWeight: '600' },
   filterScroll: { marginBottom: 24 },

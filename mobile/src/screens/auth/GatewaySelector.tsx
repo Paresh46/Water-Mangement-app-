@@ -7,12 +7,15 @@ import {
   ScrollView,
   Pressable,
   Animated,
+  Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../../navigation/types';
+import { useTranslation } from 'react-i18next';
+import { LanguageToggle } from '../../components/LanguageToggle';
 
 /**
  * 🎨 ChoiceCard: SaaS Interactive Node
@@ -74,9 +77,13 @@ const ChoiceCard = ({ title, subtitle, icon, colors, onPress }: any) => {
 
 export const GatewaySelector = () => {
   const navigation = useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
+  const { t } = useTranslation();
 
   return (
     <View style={styles.container}>
+      <View style={styles.languageToggleWrapper}>
+        <LanguageToggle />
+      </View>
       {/* 🌌 DEEP SPACE BACKGROUND */}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: '#020617' }]} />
       
@@ -86,14 +93,14 @@ export const GatewaySelector = () => {
 
       <ScrollView contentContainerStyle={styles.scrollContent} bounces={false}>
         <View style={styles.header}>
-          <Text style={styles.brandText}>WATERFLOW</Text>
-          <Text style={styles.headerSubtitle}>ENTERPRISE LOGISTICS GATEWAY</Text>
+          <Text style={styles.brandText}>{t('auth.login_title')}</Text>
+          <Text style={styles.headerSubtitle}>{t('auth.enterprise_logistics_gateway')}</Text>
         </View>
 
         <View style={styles.choices}>
           <ChoiceCard 
-            title="SYSTEM ADMIN"
-            subtitle="Centralized infrastructure & fleet control"
+            title={t('auth.system_admin')}
+            subtitle={t('auth.centralized_fleet_control')}
             icon="shield-account"
             colors={['#4F46E5', '#7C3AED']}
             onPress={() => navigation.navigate('Login')}
@@ -101,13 +108,41 @@ export const GatewaySelector = () => {
 
           <View style={styles.divider}>
             <View style={styles.line} />
-            <Text style={styles.orText}>──────  OR  ──────</Text>
+            <Text style={styles.orText}>──────  {t('auth.or')}  ──────</Text>
             <View style={styles.line} />
           </View>
 
           <ChoiceCard 
-            title="DRIVER PORTAL"
-            subtitle="Real-time dispatch & field operations"
+            title={t('investor.local_investor_portal')}
+            subtitle={t('auth.local_investor_portal_desc')}
+            icon="account-tie"
+            colors={['#D97706', '#F59E0B']}
+            onPress={() => navigation.navigate('Login')}
+          />
+
+          <View style={styles.divider}>
+            <View style={styles.line} />
+            <Text style={styles.orText}>──────  {t('auth.or')}  ──────</Text>
+            <View style={styles.line} />
+          </View>
+
+          <ChoiceCard 
+            title={t('investor.driver_manager_portal')}
+            subtitle={t('auth.driver_manager_portal_desc')}
+            icon="clipboard-account"
+            colors={['#7C3AED', '#8B5CF6']}
+            onPress={() => navigation.navigate('Login')}
+          />
+
+          <View style={styles.divider}>
+            <View style={styles.line} />
+            <Text style={styles.orText}>──────  {t('auth.or')}  ──────</Text>
+            <View style={styles.line} />
+          </View>
+
+          <ChoiceCard 
+            title={t('auth.driver_login').toUpperCase()}
+            subtitle={t('auth.driver_portal_desc')}
             icon="truck-delivery"
             colors={['#059669', '#10B981']}
             onPress={() => navigation.navigate('DriverLogin')}
@@ -117,7 +152,7 @@ export const GatewaySelector = () => {
         <View style={styles.footer}>
           <View style={styles.footerBadge}>
             <MaterialCommunityIcons name="shield-check" size={12} color="#475569" />
-            <Text style={styles.footerText}>SECURED ENTERPRISE ACCESS</Text>
+            <Text style={styles.footerText}>{t('auth.secured_enterprise_access')}</Text>
           </View>
         </View>
       </ScrollView>
@@ -127,6 +162,12 @@ export const GatewaySelector = () => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  languageToggleWrapper: {
+    position: 'absolute',
+    top: Platform.OS === 'ios' ? 60 : 40,
+    left: 20,
+    zIndex: 100,
+  },
   glow: {
     position: 'absolute',
     width: 300,

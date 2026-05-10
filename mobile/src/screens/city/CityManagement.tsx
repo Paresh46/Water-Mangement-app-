@@ -11,12 +11,14 @@ import { RootState, AppDispatch } from '../../store/reduxStore';
 import { loadCities, syncCities, deleteCityAsync, toggleCityStatusAsync } from '../../store/citySlice';
 import { cityService, City } from '../../services/cityService';
 import { useAuthStore } from '../../store/authStore';
+import { useTranslation } from 'react-i18next';
 
 export const CityManagement = () => {
   const navigation = useNavigation<any>();
   const dispatch = useDispatch<AppDispatch>();
   const { cities, loading } = useSelector((state: RootState) => state.cities);
   const { user } = useAuthStore();
+  const { t } = useTranslation();
   const isAdmin = user?.role === 'Super Admin' || user?.role === 'admin';
   
   const [searchQuery, setSearchQuery] = useState('');
@@ -54,23 +56,23 @@ export const CityManagement = () => {
       dispatch(deleteCityAsync(id))
         .unwrap()
         .catch(err => {
-          Alert.alert('System Error', err || 'Failed to purge data.');
+          Alert.alert(t('common.error'), err || 'Failed to purge data.');
         });
     };
 
     if (Platform.OS === 'web') {
-      if (window.confirm(`🚨 PERMANENT PURGE\n\nDelete ${name} from the distribution network?`)) {
+      if (window.confirm(`${t('city.permanent_purge')}\n\n${t('city.delete_city_confirm', { name })}`)) {
         confirmDelete();
       }
       return;
     }
 
     Alert.alert(
-      '🚨 PERMANENT PURGE',
-      `Delete ${name} permanently?`,
+      t('city.permanent_purge'),
+      t('city.delete_city_confirm', { name }),
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'DELETE', style: 'destructive', onPress: confirmDelete }
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('common.delete'), style: 'destructive', onPress: confirmDelete }
       ]
     );
   };
@@ -80,7 +82,7 @@ export const CityManagement = () => {
       inv => inv.city.toLowerCase().trim() === item.name.toLowerCase().trim()
     ).length;
 
-    const status = item.is_active ? 'Active' : 'Inactive';
+    const status = item.is_active ? t('city.active') : t('city.inactive');
 
     return (
       <View style={styles.cityCard}>
@@ -91,9 +93,9 @@ export const CityManagement = () => {
           <View style={styles.textContainer}>
             <Text style={styles.cityName}>{item.name}</Text>
             <View style={styles.subInfo}>
-              <Text style={styles.investorCount}>{cityInvestorCount} Investors</Text>
+              <Text style={styles.investorCount}>{t('city.investors_count', { count: cityInvestorCount })}</Text>
               <View style={styles.dot} />
-              <Text style={styles.growthText}>Live Sync</Text>
+              <Text style={styles.growthText}>{t('city.live_sync')}</Text>
             </View>
           </View>
         </View>
@@ -127,8 +129,8 @@ export const CityManagement = () => {
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <View>
-            <Text style={styles.headerTitle}>City Master</Text>
-            <Text style={styles.headerSubtitle}>Real-time Cloud Node Management</Text>
+            <Text style={styles.headerTitle}>{t('city.city_master')}</Text>
+            <Text style={styles.headerSubtitle}>{t('city.real_time_cloud_node_management')}</Text>
           </View>
           {loading && <ActivityIndicator color={COLORS.secondary} />}
         </View>
@@ -136,7 +138,7 @@ export const CityManagement = () => {
         <View style={styles.searchWrapper}>
           <Search size={20} color={COLORS.textLight} style={styles.searchIcon} />
           <TextInput
-            placeholder="Filter hubs..."
+            placeholder={t('city.filter_hubs')}
             style={styles.searchInput}
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -159,7 +161,7 @@ export const CityManagement = () => {
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Map size={48} color={COLORS.textLight} strokeWidth={1} />
-            <Text style={styles.emptyText}>{loading ? 'Syncing...' : 'No matching hubs found'}</Text>
+            <Text style={styles.emptyText}>{loading ? t('city.syncing') : t('city.no_matching_hubs')}</Text>
           </View>
         }
       />
